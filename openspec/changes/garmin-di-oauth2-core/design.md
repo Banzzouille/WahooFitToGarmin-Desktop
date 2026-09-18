@@ -260,6 +260,10 @@ Removing the password from the live settings while leaving the backup on disk wo
 
 **Garmin starts requiring a captcha** → This is answered by D2 rather than deferred. On the web view path the challenge renders and the user solves it, as on any other site. The programmatic fallback has no answer and would simply stop working, which is one of the reasons it is the fallback and not the primary path.
 
+**Garmin performs bot detection on the web sign-in page** → Observed directly: a Chrome instance driven over the DevTools protocol, which reports `navigator.webdriver` as true, is refused with a 403 and "an unexpected error has occurred" before credentials are even judged. The same browser, unautomated, signs in normally.
+
+This does not invalidate D2 — an embedded web view is not an automated browser, sets no automation flag, exposes no debugging port, and receives real keystrokes. But it is distinguishable from a full browser in other ways, and whether Garmin's detection tolerates it is unknown until tried on a real WebView2 and WKWebView. It is the first thing to test once the view exists, and a refusal there is a reason to fall back rather than a reason to defeat the detection: evading it is what gets accounts blocked and protections tightened, and this application has a working alternative path by design.
+
 **The Windows web view runtime is missing** → The web view uses WebView2 on Windows, which ships with Windows 11 and is present on most Windows 10 machines, but is not guaranteed. This is a real dent in the "unzip and run, nothing to install" property the packaging work was built around. It must be detected and reported as a clear instruction with a link, never as a crash or an empty window, and the programmatic path is offered when it is absent. Verified on a machine without the runtime before release, not assumed.
 
 **A password leaks through a log or an exception** → D6 states the rule; it is verified by inspection rather than assumed, because this is the failure that matters most and the easiest to introduce by accident.
