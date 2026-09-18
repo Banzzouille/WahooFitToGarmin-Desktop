@@ -260,6 +260,14 @@ Removing the password from the live settings while leaving the backup on disk wo
 
 **Garmin starts requiring a captcha** → This is answered by D2 rather than deferred. On the web view path the challenge renders and the user solves it, as on any other site. The programmatic fallback has no answer and would simply stop working, which is one of the reasons it is the fallback and not the primary path.
 
+**Validation itself can get the tester blocked, and did** → Measured on 18 September 2026. Roughly twenty minutes of validation — several browser sign-ins and three failed token exchanges — was enough for `sso.garmin.com` to start answering 403 to the sign-in page from that address, with full browser headers and no automation flag. `connect.garmin.com` still answered 200 and the token endpoint was still reachable, so the block was specific to the sign-in host rather than wholesale.
+
+This is the risk below arriving early, and from an unexpected direction: the concern was that hosting providers are treated harshly, not that a handful of manual attempts from a residential connection would trip anything. It has two consequences.
+
+Validation must be paced. Attempts are spaced out, a failure is not retried to see whether it fails the same way, and a block is waited out rather than worked around. A run that takes a week of occasional attempts is cheaper than an address that answers 403 for a day.
+
+And it is evidence for D9 rather than an inconvenience. The same protection that reacted to a tester will react to a user whose credentials are wrong, and an application that retries on a timer will get that user blocked rather than merely rejected. D9 requires that authentication is never retried automatically after a rejection; this is what that rule is protecting against, observed rather than imagined.
+
 **Garmin performs bot detection on the web sign-in page** → Observed directly: a Chrome instance driven over the DevTools protocol, which reports `navigator.webdriver` as true, is refused with a 403 and "an unexpected error has occurred" before credentials are even judged. The same browser, unautomated, signs in normally.
 
 This does not invalidate D2 — an embedded web view is not an automated browser, sets no automation flag, exposes no debugging port, and receives real keystrokes. But it is distinguishable from a full browser in other ways, and whether Garmin's detection tolerates it is unknown until tried on a real WebView2 and WKWebView. It is the first thing to test once the view exists, and a refusal there is a reason to fall back rather than a reason to defeat the detection: evading it is what gets accounts blocked and protections tightened, and this application has a working alternative path by design.
