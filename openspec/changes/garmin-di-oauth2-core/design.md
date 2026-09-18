@@ -150,6 +150,32 @@ GARMIN_CONNECT_MOBILE_IOS_DI
 
 Whichever succeeds is persisted with the tokens, because refresh must present the same one. Discovering it by cascade and then hard-coding a different one for refresh would fail a day later, far from its cause.
 
+### D2a — Step 0 answered: a browser is still issued a ticket, and the web path is an API now
+
+Measured by hand on 18 September 2026, signing in to Garmin Connect in a private window.
+
+A service ticket is still issued. It arrives as a query parameter on a navigation to the service that requested it:
+
+```
+https://connect.garmin.com/app?ticket=ST-<redacted>-sso
+```
+
+immediately after a JSON call to:
+
+```
+https://sso.garmin.com/portal/api/login?clientId=GarminConnect&locale=fr-FR&service=https%3A%2F%2Fconnect.garmin.com%2Fapp
+```
+
+Three things follow.
+
+**D2 is sound.** The premise the web view rests on is real: a browser sign-in produces a ticket, and it appears in a navigation an embedded view can observe. Step 0 was worth running before building anything, and it passed.
+
+**What closed in March 2026 is now explained.** The web sign-in was not closed, it was moved. `Client.Auth.cs` primes an embed page, scrapes a CSRF token out of HTML and posts a form; the browser now posts JSON to `/portal/api/login`. The old code broke because the shape changed, not because the door shut. Both the web and mobile paths are JSON APIs today, differing only in route, client identifier and service.
+
+**The service is part of the ticket's identity, so D5 needs qualifying.** A ticket obtained in the browser is issued for `https://connect.garmin.com/app`, under client identifier `GarminConnect` — not for the mobile service. D5 says `service_url` is a constant never echoed from a response, and that stands, but there is not one constant: there is one per sign-in path, and the exchange must present the one the ticket was issued for. Sending the mobile service URL with a browser-issued ticket would be sending a value that does not match the ticket.
+
+Whether the digital identity exchange accepts a ticket issued to the `GarminConnect` client at all is the next open question, and is not answered by this step.
+
 ### D3a — The constants were re-read from upstream and had not moved
 
 Checked against `ulfdalen/scalebridge-sync` on 16 September 2026, after the

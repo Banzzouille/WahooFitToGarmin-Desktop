@@ -1,6 +1,7 @@
 ## 1. Validation gate
 
-- [ ] 1.0 Step 0: sign in to Garmin Connect by hand in a browser and record whether a `ticket=ST-…` value appears in any navigation, on which host, and whether it survives to a navigation an application could observe. Record that it appeared, never the value. **This gates D2: if no ticket is issued to a browser, the web view has nothing to capture**
+- [x] 1.0 Step 0 passed: a browser sign-in is still issued a ticket, arriving as `connect.garmin.com/app?ticket=ST-…-sso` immediately after a JSON call to `sso.garmin.com/portal/api/login`. D2 holds, and the March 2026 breakage is explained — the web path moved to an API, it did not close
+- [ ] 1.0a Exchange a browser-issued ticket at the digital identity endpoint, sending `service_url=https://connect.garmin.com/app` to match the ticket. Record which client identifier is accepted, or that none is. **This gates the web view path end to end**
 
 - [ ] 1.1 Confirm `extract-platform-agnostic-core` is merged, so the session abstraction and the pipeline exist
 - [ ] 1.2 Run the sign-in request by hand **from a residential connection**, not from a server or a container, and record the status and response shape
