@@ -28,6 +28,7 @@ what runs when the web view runtime is absent.
 - [ ] 2a.3 Detect the navigation that carries the service ticket and extract it
 - [ ] 2a.4 Hand the ticket to the same exchange the programmatic path uses, so nothing downstream knows which path produced it
 - [ ] 2a.5 Detect that the user abandoned or closed the sign-in, and report it as cancelled rather than as a failure
+- [ ] 2a.5a Detect a refused sign-in and report it. Observed on a browser Garmin considered automated: the page does not show an error, it simply stops responding to the sign-in button. A web view left in that state looks like a broken application, so a sign-in that neither completes nor errors within a timeout must be surfaced, with the fallback offered
 - [ ] 2a.6 Discard the web view's session state after the ticket is taken, so the next sign-in starts clean
 - [ ] 2a.7 Detect a missing WebView2 runtime on Windows and report it as an instruction with a link, never as a crash or an empty window
 - [ ] 2a.8 Offer the programmatic path when the web view is unavailable
