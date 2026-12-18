@@ -1,7 +1,8 @@
 # Wahoo Fit To Garmin
 
 A desktop app for Windows and macOS that uploads the activity files your Wahoo
-device exports to Garmin Connect, automatically.
+device exports to Garmin Connect, automatically. It works with any watch, bike
+computer or app that produces `.fit` files, not only Wahoo.
 
 ## Why
 
@@ -19,7 +20,11 @@ Dropbox client puts it in a folder on your computer, so the whole chain runs on
 its own.
 
 Nothing in the app is specific to Wahoo: any `.fit` activity file dropped in the
-folder is uploaded, whatever device recorded it.
+folder is uploaded, whatever device recorded it (Coros, Suunto, Polar, Hammerhead,
+Bryton, a phone app…). Only the automatic export to Dropbox described below is
+Wahoo's; with another brand, get its `.fit` files into the folder your own way.
+So far only Wahoo files have been tested. Don't feed it files your Garmin device
+already synced, or they will show up twice.
 
 Optionally, the app can present each activity as recorded by your own Garmin
 device (see [Device emulation](#device-emulation)).
