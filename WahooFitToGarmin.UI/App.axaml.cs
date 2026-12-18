@@ -199,6 +199,7 @@ public partial class App : Application
         // View models.
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<AboutViewModel>();
         services.AddSingleton<ShellViewModel>();
     }
 

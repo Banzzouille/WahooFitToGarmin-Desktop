@@ -17,6 +17,8 @@
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
         <Button Content="Settings" Command="{Binding ShowSettingsCommand}"
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
+        <Button Content="About" Command="{Binding ShowAboutCommand}"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
         <Button Content="Back" Command="{Binding GoBackCommand}"
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                 Margin="0,12,0,0" />

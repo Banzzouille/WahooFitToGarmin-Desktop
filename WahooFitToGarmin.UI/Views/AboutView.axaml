@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:WahooFitToGarmin.UI.ViewModels"
+             x:Class="WahooFitToGarmin.UI.Views.AboutView"
+             x:DataType="vm:AboutViewModel">
+
+  <ScrollViewer>
+    <StackPanel Margin="16" Spacing="20" MaxWidth="720" HorizontalAlignment="Left">
+
+      <StackPanel Spacing="4">
+        <TextBlock Text="Wahoo Fit To Garmin" FontSize="22" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding Version}" Opacity="0.7" FontSize="12" />
+      </StackPanel>
+
+      <TextBlock Text="How to use it" FontSize="18" FontWeight="SemiBold" />
+      <StackPanel Spacing="6" MaxWidth="560">
+        <TextBlock TextWrapping="Wrap" Text="1. In the Wahoo app, turn on the automatic export of your rides to Dropbox." />
+        <TextBlock TextWrapping="Wrap" Text="2. In Settings, choose that Dropbox folder and enter your Garmin Connect email and password." />
+        <TextBlock TextWrapping="Wrap" Text="3. Leave the app running: every new activity file is uploaded to Garmin Connect, and a notification tells you." />
+        <TextBlock TextWrapping="Wrap" Text="Closing the window keeps the app running in the system tray (menu bar on macOS). Quit it from there." Opacity="0.7" FontSize="12" />
+        <HyperlinkButton Content="Full guide on GitHub"
+                         NavigateUri="https://github.com/Banzzouille/WahooFitToGarmin-Desktop#readme" />
+      </StackPanel>
+
+      <TextBlock Text="Who is behind it" FontSize="18" FontWeight="SemiBold" />
+      <StackPanel Spacing="6" MaxWidth="560">
+        <TextBlock TextWrapping="Wrap"
+                   Text="I'm Florian Barletta, developer and cyclist. Wahoo Fit To Garmin is a free personal project, with no ads." />
+        <TextBlock TextWrapping="Wrap" Text="Useful to you? You can support it." />
+        <WrapPanel>
+          <HyperlinkButton Content="Buy me a coffee" NavigateUri="https://buymeacoffee.com/florianbarletta" />
+          <HyperlinkButton Content="Follow me on Strava" NavigateUri="https://www.strava.com/athletes/12402367" />
+          <HyperlinkButton Content="LinkedIn" NavigateUri="https://www.linkedin.com/in/florian-barletta-0149ba13a/" />
+        </WrapPanel>
+      </StackPanel>
+
+      <TextBlock Text="My other projects" FontSize="18" FontWeight="SemiBold" />
+      <StackPanel Spacing="10" MaxWidth="560">
+        <StackPanel Spacing="2">
+          <HyperlinkButton Content="Courses Du Coin" NavigateUri="https://www.coursesducoin.fr/" Padding="0" />
+          <TextBlock TextWrapping="Wrap" Opacity="0.7" FontSize="12"
+                     Text="The calendar of bike races near you, across France (FFC, FFVelo, FSGT)." />
+        </StackPanel>
+        <StackPanel Spacing="2">
+          <HyperlinkButton Content="PreciZZion" NavigateUri="https://precizzion.fr/" Padding="0" />
+          <TextBlock TextWrapping="Wrap" Opacity="0.7" FontSize="12"
+                     Text="Timing software for cycling time trials, used by clubs and organisers." />
+        </StackPanel>
+      </StackPanel>
+
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
