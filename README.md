@@ -57,12 +57,21 @@ Download the zip for your system from the
 - `WahooFitToGarmin-<version>-osx-arm64.zip` for Macs with Apple Silicon
 - `WahooFitToGarmin-<version>-osx-x64.zip` for Intel Macs
 
-**Windows**: unzip it anywhere and start `WahooFitToGarmin.exe`.
+The app is free and not signed with a paid Apple or Microsoft developer
+certificate, so both systems warn you the first time you open it. This is
+expected; here is how to get past it once.
 
-**macOS**: unzip it and move `Wahoo Fit To Garmin.app` to Applications. The app
-is not signed by an Apple developer account, so macOS blocks the first launch.
-Open it once, then go to System Settings → Privacy & Security and click
-"Open Anyway".
+**Windows**: unzip it anywhere and start `WahooFitToGarmin.exe`. If SmartScreen
+shows "Windows protected your PC", click "More info", then "Run anyway".
+
+**macOS**: unzip it and move `Wahoo Fit To Garmin.app` to Applications. Open it
+once: macOS refuses. Go to System Settings → Privacy & Security, scroll down and
+click "Open Anyway", then confirm. If macOS instead says the app "is damaged",
+run this in Terminal, then open it again:
+
+```sh
+xattr -dr com.apple.quarantine "/Applications/Wahoo Fit To Garmin.app"
+```
 
 ### 3. Set it up
 
