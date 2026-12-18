@@ -1,8 +1,4 @@
-using System.Reflection;
-
 using CommunityToolkit.Mvvm.Input;
-
-using Microsoft.Extensions.Options;
 
 using WahooFitToGarmin.UI.Models;
 using WahooFitToGarmin.UI.Services;
@@ -27,26 +23,22 @@ public sealed class SettingsViewModel : ViewModelBase
     private readonly IFilePicker _filePicker;
     private readonly IAutostart _autostart;
     private readonly ThemeService _theme;
-    private readonly AppConfig _appConfig;
 
     public SettingsViewModel(
         ISettingsStore settings,
         IFolderPicker folderPicker,
         IFilePicker filePicker,
         IAutostart autostart,
-        ThemeService theme,
-        IOptions<AppConfig> appConfig)
+        ThemeService theme)
     {
         _settings = settings;
         _folderPicker = folderPicker;
         _filePicker = filePicker;
         _autostart = autostart;
         _theme = theme;
-        _appConfig = appConfig.Value;
 
         SelectFolderCommand = new AsyncRelayCommand(SelectFolderAsync);
         ChooseDeviceCommand = new AsyncRelayCommand(ChooseDeviceAsync);
-        OpenProjectPageCommand = new RelayCommand(OpenProjectPage);
     }
 
     public IReadOnlyList<AppTheme> Themes { get; } = Enum.GetValues<AppTheme>();
@@ -166,19 +158,7 @@ public sealed class SettingsViewModel : ViewModelBase
         }
     }
 
-    /// <remarks>
-    /// Read from assembly metadata rather than from the assembly's file path,
-    /// which is empty under single-file publishing.
-    /// </remarks>
-    public string Version =>
-        Assembly.GetExecutingAssembly()
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
-            ?.InformationalVersion.Split('+')[0]
-        ?? "unknown";
-
     public AsyncRelayCommand SelectFolderCommand { get; }
-
-    public RelayCommand OpenProjectPageCommand { get; }
 
     public AsyncRelayCommand ChooseDeviceCommand { get; }
 
@@ -214,20 +194,5 @@ public sealed class SettingsViewModel : ViewModelBase
         {
             DeviceError = ex.Message;
         }
-    }
-
-    private void OpenProjectPage()
-    {
-        if (string.IsNullOrWhiteSpace(_appConfig.GithubUrl))
-        {
-            return;
-        }
-
-        // Works on both platforms: the shell resolves the default browser.
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-        {
-            FileName = _appConfig.GithubUrl,
-            UseShellExecute = true,
-        });
     }
 }

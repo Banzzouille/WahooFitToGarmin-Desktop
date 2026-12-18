@@ -69,12 +69,6 @@
         <TextBox Text="{Binding GarminPassword}" PasswordChar="•" MinWidth="360" />
       </StackPanel>
 
-      <TextBlock Text="About" FontSize="18" FontWeight="SemiBold" />
-      <StackPanel Spacing="6">
-        <TextBlock Text="{Binding Version, StringFormat='Version {0}'}" />
-        <Button Content="Open the project page" Command="{Binding OpenProjectPageCommand}" />
-      </StackPanel>
-
     </StackPanel>
   </ScrollViewer>
 </UserControl>
