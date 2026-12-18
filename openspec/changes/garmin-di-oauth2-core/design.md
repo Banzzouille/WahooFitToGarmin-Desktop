@@ -6,7 +6,7 @@ Garmin's mobile application does not use that path. It posts JSON to a mobile si
 
 An earlier draft of this design assumed all programmatic sign-in was blocked and proposed having the user copy a service ticket out of browser developer tools. That was wrong, and this revision replaces it.
 
-That correction cancelled the `webview-login-capture` change, on the reasoning that a web view existed only to automate the copying. D2 revisits that conclusion: the copying was never the only thing a web view was good for, and it is now the primary path rather than a cancelled one. The separate change stays cancelled — the web view lives here, beside the flow it feeds, rather than in a change of its own.
+That correction cancelled the `webview-login-capture` change, on the reasoning that a web view existed only to automate the copying. D2 revisits that conclusion: the copying was never the only thing a web view was good for, and it is now the primary path rather than a cancelled one. The separate change stays cancelled — the web view lives here, beside the flow it feeds, rather than in a change of its own. D2b later reversed that: the web view is out of this change, and sign-in is the programmatic post alone.
 
 One uncertainty survives the correction and is addressed in D1.
 
@@ -14,9 +14,9 @@ One uncertainty survives the correction and is addressed in D1.
 
 **Goals:**
 - The application authenticates and uploads again.
-- Two-step verification works, including the methods a reimplementation cannot carry — passkeys, and a captcha if Garmin ever demands one.
+- Two-step verification works by message, mail and authenticator application. Passkeys and captchas are out of scope since D2b.
 - The user signs in about once a month.
-- No password touches disk. On the primary path no password reaches the application at all; tokens are encrypted at rest.
+- No password touches disk; it lives in memory for the length of the sign-in request. Tokens are encrypted at rest.
 - The authentication surface stays small and replaceable, because Garmin will change it again.
 
 **Non-Goals:**
@@ -49,7 +49,7 @@ Record whether such a value appears, on which host, and whether it survives to a
 
 If a ticket appears, step C can be exercised with it immediately, and the primary path is validated without ever touching the rate-limited endpoint in step A. If no ticket appears, D2 is unsound as written and must be reconsidered before any web view is built.
 
-**Step A — sign in (fallback path only)**
+**Step A — sign in**
 
 ```
 curl -i -X POST \
@@ -176,6 +176,20 @@ Three things follow.
 
 Whether the digital identity exchange accepts a ticket issued to the `GarminConnect` client at all is the next open question, and is not answered by this step.
 
+### D2b — D2 is reversed: the programmatic post is the only sign-in path
+
+Decided on 18 December 2026, before any web view code existed. D2 still describes the reasoning; this section overrides its conclusion.
+
+`scalebridge-sync`, the implementation this flow is reconstructed from, has no web view. It posts the credentials as JSON to the mobile sign-in endpoint, asks for a code on the same cookie container when Garmin wants one, exchanges the ticket, and refreshes. It has shipped that way, and survived the March 2026 breakage with a fix rather than a redesign. This change now does the same, and nothing more.
+
+What the web view would have cost: an Avalonia web view on two platforms, a WebView2 runtime that is not guaranteed on Windows, an unknown verdict from Garmin's bot detection on an embedded view (the risk below), and step 1.0a, a second ticket type with its own `service_url` that was never shown to be accepted by the exchange. D2a's qualification of D5 lapses with it: there is one sign-in path, so there is one service constant again.
+
+What is given up, knowingly:
+
+- A captcha, if Garmin starts requiring one, stops sign-in outright. That is the trigger for bringing the web view back, as its own change, built on D2a's findings.
+- Passkeys are not supported. A user who signs in only with a passkey has to set a password on their Garmin account.
+- The password is typed into this application rather than into a Garmin page. It is held in memory for the length of the request and never written anywhere, as `scalebridge-sync` does and as the `secret-storage` capability already requires.
+
 ### D3a — The constants were re-read from upstream and had not moved
 
 Checked against `ulfdalen/scalebridge-sync` on 16 September 2026, after the
@@ -258,7 +272,9 @@ Removing the password from the live settings while leaving the backup on disk wo
 
 **Garmin changes or closes this path as well** → It has happened once already, in March 2026. The authentication surface is deliberately small and sits behind the session abstraction, so it can be replaced without touching the pipeline. Existing tokens keep working for their remaining lifetime, so a break is gradual rather than instantaneous for every user. This risk cannot be engineered away: the application depends on an interface Garmin does not publish and owes nobody.
 
-**Garmin starts requiring a captcha** → This is answered by D2 rather than deferred. On the web view path the challenge renders and the user solves it, as on any other site. The programmatic fallback has no answer and would simply stop working, which is one of the reasons it is the fallback and not the primary path.
+**Garmin starts requiring a captcha** → Since D2b, sign-in stops working outright. The answer is a web view, built as its own change from D2 and D2a. Accepted because the reference implementation has run without one.
+
+The two risks below about bot detection on the web sign-in page and the WebView2 runtime applied to the web view only. They are kept as the starting point for that change.
 
 **Validation itself can get the tester blocked, and did** → Measured on 18 September 2026. Roughly twenty minutes of validation — several browser sign-ins and three failed token exchanges — was enough for `sso.garmin.com` to start answering 403 to the sign-in page from that address, with full browser headers and no automation flag. `connect.garmin.com` still answered 200 and the token endpoint was still reachable, so the block was specific to the sign-in host rather than wholesale.
 
@@ -286,12 +302,12 @@ This does not invalidate D2 — an embedded web view is not an automated browser
 
 Branch `feat/garmin-mobile-auth`.
 
-1. Run step 0 from a residential connection. **Stop if no service ticket is issued to a browser**, because the primary path depends on one existing.
-2. Run steps C, D and E with that ticket. **Stop if step E fails**, which ends the change regardless of which sign-in path produced the ticket.
-3. Run steps A and B, including the two-step verification pass. A 429 here removes the fallback and makes the web view the only path, rather than stopping the change as it would have before D2.
-4. Web view sign-in: render Garmin's page, capture the ticket from the navigation, hand it to the exchange. This is the primary path and comes first.
-5. Sign-in client for the fallback: JSON request, shared cookie container, three response shapes — ticket, code required, rejected credentials.
-6. Code verification step on the same cookie container, for the fallback only.
+1. Step 0 is done (D2a). Since D2b it no longer gates anything.
+2. Run steps A and B from a residential connection, including the two-step verification pass. **Stop and re-plan on a 429**: with no web view, this is the only path.
+3. Run steps C, D and E with the ticket from step A. **Stop if step E fails.**
+4. (Removed by D2b: web view sign-in.)
+5. Sign-in client: JSON request, shared cookie container, three response shapes — ticket, code required, rejected credentials.
+6. Code verification step on the same cookie container.
 7. Token exchange with the client identifier chain, refresh with the persisted identifier, single-use handling.
 8. Error classification and token redaction, with tests asserting that no token-shaped string survives into a log.
 9. Secret store abstraction with both platform implementations.
@@ -306,9 +322,7 @@ Branch `feat/garmin-mobile-auth`.
 
 ## Open Questions
 
-- Does a browser sign-in still hand out a service ticket at all? Step 0, before anything else. D2 rests on this and it is untested: Garmin closed *some* web path in March 2026, and which part closed was never established.
-- Does a ticket obtained in a browser behave the same at the exchange as one obtained from the mobile endpoint? Step C, using the ticket from step 0.
-- Does the mobile sign-in endpoint answer from a residential connection, or is the block broader than the hosting-provider hypothesis? Step A. This now gates the fallback rather than the whole change.
+- Does the mobile sign-in endpoint answer from a residential connection, or is the block broader than the hosting-provider hypothesis? Step A. Since D2b this gates the whole change again.
 - Does the digital identity access token work for uploads on its own, or is a second token exchange required? Step E.
 - Which client identifier is currently accepted, and how long do the two tokens actually last? Steps C and D.
 - Does the code-verification step behave the same for an authenticator application as for an emailed code? Step B, with two-step verification temporarily enabled.

@@ -1,7 +1,6 @@
 ## 1. Validation gate
 
 - [x] 1.0 Step 0 passed: a browser sign-in is still issued a ticket, arriving as `connect.garmin.com/app?ticket=ST-…-sso` immediately after a JSON call to `sso.garmin.com/portal/api/login`. D2 holds, and the March 2026 breakage is explained — the web path moved to an API, it did not close
-- [ ] 1.0a Exchange a browser-issued ticket at the digital identity endpoint, sending `service_url=https://connect.garmin.com/app` to match the ticket. Record which client identifier is accepted, or that none is. **This gates the web view path end to end**
 
 - [ ] 1.1 Confirm `extract-platform-agnostic-core` is merged, so the session abstraction and the pipeline exist
 - [ ] 1.2 Run the sign-in request by hand **from a residential connection**, not from a server or a container, and record the status and response shape
@@ -17,28 +16,7 @@
 
 ## 2. Sign-in client
 
-The primary path is the embedded web view of D2. The programmatic requests below
-stay, behind the same interface, as the fallback: they are what D1 validates and
-what runs when the web view runtime is absent.
-
-### 2a. Web view sign-in, the primary path
-
-- [ ] 2a.1 Add `Avalonia.Controls.WebView` and confirm it resolves for the Avalonia version already pinned
-- [ ] 2a.2 Present Garmin's sign-in page in the web view, with the same client identity constants as 2.1
-- [ ] 2a.3 Detect the navigation that carries the service ticket and extract it
-- [ ] 2a.4 Hand the ticket to the same exchange the programmatic path uses, so nothing downstream knows which path produced it
-- [ ] 2a.5 Detect that the user abandoned or closed the sign-in, and report it as cancelled rather than as a failure
-- [ ] 2a.5a Detect a refused sign-in and report it. Observed on a browser Garmin considered automated: the page does not show an error, it simply stops responding to the sign-in button. A web view left in that state looks like a broken application, so a sign-in that neither completes nor errors within a timeout must be surfaced, with the fallback offered
-- [ ] 2a.6 Discard the web view's session state after the ticket is taken, so the next sign-in starts clean
-- [ ] 2a.7 Detect a missing WebView2 runtime on Windows and report it as an instruction with a link, never as a crash or an empty window
-- [ ] 2a.8 Offer the programmatic path when the web view is unavailable
-- [ ] 2a.9 Verify a password is never read from, or written to, the web view by the application
-- [ ] 2a.10 Verify on Windows, including on a machine without the WebView2 runtime
-- [ ] 2a.11 Verify on macOS
-- [ ] 2a.12 Verify that two-step verification completes on the page, with no code prompt of our own
-- [ ] 2a.13 Record whether a passkey sign-in completes, as an observation
-
-### 2b. Programmatic sign-in, the fallback
+Sign-in is the programmatic post alone (D2b), as in `scalebridge-sync`.
 
 - [ ] 2.1 Define the client identity constants in one place — client identifier, service, locale, user agent — and reference them from every request
 - [ ] 2.2 Implement the sign-in request with a JSON body and the mobile headers
