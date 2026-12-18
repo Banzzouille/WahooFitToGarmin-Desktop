@@ -19,7 +19,7 @@ On first start after this capability is introduced, settings stored in the previ
 - **WHEN** migration completes from a file that contained a password
 - **THEN** that file is removed rather than kept under a backup name
 
-#### Scenario: A credential-free previous file is preserved
+#### Scenario: The previous file is preserved
 
 - **WHEN** migration completes from a file that contained no credentials
 - **THEN** the previous file remains on disk under a backup name

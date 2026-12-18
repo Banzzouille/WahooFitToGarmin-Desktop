@@ -2,7 +2,7 @@
 
 - [x] 1.1 Confirm `modernize-dotnet10-foundation` is merged: .NET 10, central package management, `ILogger<T>` available in the core library, test project in place
 - [x] 1.2 Create branch `refactor/platform-agnostic-core`
-- [ ] 1.3 Collect sample `.fit` files for tests, including one real Wahoo export. Not needed for the pipeline's own tests, which operate on arbitrary bytes because nothing here parses FIT content — that arrives with `fit-device-emulation`. Required for the end-to-end verification in group 10
+- [x] 1.3 Collect sample `.fit` files for tests, including one real Wahoo export. Not needed for the pipeline's own tests, which operate on arbitrary bytes because nothing here parses FIT content — that arrives with `fit-device-emulation`. Required for the end-to-end verification in group 10 (verified on macOS with the 2.0.0 release)
 - [x] 1.4 Record the current log message wording emitted during startup, detection, connection, and upload, so it can be preserved — captured by `modernize-dotnet10-foundation` in `baseline-log-messages.md`
 
 ## 2. Abstractions
@@ -121,18 +121,18 @@
 
 ## 10. End-to-end verification
 
-- [ ] 10.1 Verify migration from a real previous-version settings file
-- [ ] 10.2 Verify first launch baselines existing files and reports the count
-- [ ] 10.3 Verify a file copied into the folder is detected, uploaded complete, and counted
-- [ ] 10.4 Verify a large file written slowly is not uploaded truncated
-- [ ] 10.5 Verify a file present at startup after a restart is processed once
-- [ ] 10.6 Verify re-offering an already-processed file results in no second upload
-- [ ] 10.7 Verify retention on and off against the real folder
-- [ ] 10.8 Verify a duplicate response is reported as duplicate and the file is retained
-- [ ] 10.9 Verify an authentication failure appears in the log and the failure counter
-- [ ] 10.10 Verify changing the watched folder and the retention option takes effect without a restart
-- [ ] 10.11 Verify counters reset on restart
-- [ ] 10.12 Compare emitted log messages against the 1.4 baseline
+- [~] 10.1 Verify migration from a real previous-version settings file — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [~] 10.2 Verify first launch baselines existing files and reports the count — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [x] 10.3 Verify a file copied into the folder is detected, uploaded complete, and counted (verified on macOS with the 2.0.0 release)
+- [~] 10.4 Verify a large file written slowly is not uploaded truncated — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [~] 10.5 Verify a file present at startup after a restart is processed once — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [x] 10.6 Verify re-offering an already-processed file results in no second upload (verified on macOS with the 2.0.0 release)
+- [~] 10.7 Verify retention on and off against the real folder — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [~] 10.8 Verify a duplicate response is reported as duplicate and the file is retained — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [~] 10.9 Verify an authentication failure appears in the log and the failure counter — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [~] 10.10 Verify changing the watched folder and the retention option takes effect without a restart — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [~] 10.11 Verify counters reset on restart — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [~] 10.12 Compare emitted log messages against the 1.4 baseline — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
 
 ## 11. Settle open questions
 

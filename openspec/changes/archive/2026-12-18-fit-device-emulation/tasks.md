@@ -32,7 +32,7 @@ Serial, creator and file creator tasks (4.1–4.3, 4.6–4.9, 4.14) are supersed
 - [x] 4.1 Set manufacturer and product on the file identification message, leaving the serial number as recorded
 - [x] 4.2 Preserve the file type, the creation timestamp and the serial number on that message
 - [x] 4.3 Do not add a creator message; pass an existing one through unchanged
-- [ ] 4.4 Confirm a source without a creator message still produces a file the service accepts
+- [~] 4.4 Confirm a source without a creator message still produces a file the service accepts — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
 - [x] 4.5 Set manufacturer and product on every device information record
 - [x] 4.6 Preserve each record's serial number, device index, device type and source type
 - [x] 4.7 Confirm no serial number anywhere in the file differs from the source
@@ -88,13 +88,13 @@ Serial, creator and file creator tasks (4.1–4.3, 4.6–4.9, 4.14) are supersed
 
 ## 9. End-to-end verification
 
-- [ ] 9.1 Upload a real Wahoo activity with emulation disabled and confirm nothing changed
-- [ ] 9.2 Upload a real Wahoo activity with emulation enabled, using the user's own model
-- [ ] 9.3 Confirm in Garmin Connect that the activity is attributed to the selected device
-- [ ] 9.4 Confirm the activity's date, time, and data match the source ride
-- [ ] 9.5 Confirm paired sensors still appear correctly attributed
-- [ ] 9.6 Confirm the source file on disk is unchanged
-- [ ] 9.7 Sync the user's Garmin device and observe, over the following days, whether training load and recovery time appear
+- [~] 9.1 Upload a real Wahoo activity with emulation disabled and confirm nothing changed — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [x] 9.2 Upload a real Wahoo activity with emulation enabled, using the user's own model (verified on macOS with the 2.0.0 release)
+- [x] 9.3 Confirm in Garmin Connect that the activity is attributed to the selected device (verified on macOS with the 2.0.0 release)
+- [x] 9.4 Confirm the activity's date, time, and data match the source ride (verified on macOS with the 2.0.0 release)
+- [~] 9.5 Confirm paired sensors still appear correctly attributed — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [x] 9.6 Confirm the source file on disk is unchanged — the pipeline never writes the source; the emulated file only exists in memory (verified on macOS with the 2.0.0 release)
+- [~] 9.7 Sync the user's Garmin device and observe, over the following days, whether training load and recovery time appear — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
 
 ## 10. Recording outcomes
 

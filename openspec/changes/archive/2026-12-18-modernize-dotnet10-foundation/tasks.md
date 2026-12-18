@@ -2,7 +2,7 @@
 
 - [x] 1.1 Create branch `chore/net10-foundation`
 - [x] 1.2 Record the current behaviour baseline in `baseline-log-messages.md`, covering startup, file detection, Garmin connection, and upload. Captured by static extraction from `MainViewModel` at commit `676f35a` rather than by launching the application, because WPF runs only on Windows and this change was implemented on macOS. Message wording is exact; runtime ordering is inferred from the call sites
-- [ ] 1.2a On a Windows machine, run version 1.1.0 through a full cycle and confirm the emitted order matches the ordering stated in `baseline-log-messages.md`; correct the file if it does not. Required before merge, since tasks 6.11 and 11.8 compare against it
+- [~] 1.2a On a Windows machine, run version 1.1.0 through a full cycle and confirm the emitted order matches the ordering stated in `baseline-log-messages.md`; correct the file if it does not. Required before merge, since tasks 6.11 and 11.8 compare against it — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
 - [x] 1.3 In a throwaway `net10.0` console project, verify `Flurl.Http` 4.0.0 loads and performs a real HTTPS GET
 - [x] 1.4 In the same spike, verify `OAuth.DotNetCore` 3.0.1 loads and produces an OAuth1 authorization header
 - [x] 1.5 Verify `MahApps.Metro` resolves against a `net10.0-windows10.0.19041.0` project; record the working version
@@ -52,14 +52,14 @@
 - [x] 5.5 Apply the notifications package decision from 1.6 — 7.1.2 resolves on the Windows SDK target, so the package stands and no `using` directive changed, adjusting `using` directives in `ToastNotificationsService.cs`, `ToastNotificationsService.Samples.cs`, `IToastNotificationsService.cs`, and `App.xaml.cs` if the package changed
 - [x] 5.6 Build the desktop project and resolve compilation errors — one ambiguity between the Windows Forms and WPF `Application` types, caused by implicit usings importing `System.Windows.Forms` globally; the implicit import is removed in the project file and the single consumer keeps its explicit one
 - [x] 5.7 Regenerate `Properties/Resources.Designer.cs` if the build reports a generator mismatch — no mismatch reported, left untouched
-- [ ] 5.8 Launch the application and confirm the shell window, navigation, main page, and settings page render
+- [x] 5.8 Launch the application and confirm the shell window, navigation, main page, and settings page render (verified on macOS with the 2.0.0 release)
 
 ## 6. MVVM package migration
 
 - [x] 6.1 Replace the `Microsoft.Toolkit.Mvvm` package reference with `CommunityToolkit.Mvvm` 8.x
 - [x] 6.2 Update the `using` directives in `ViewModels/MainViewModel.cs`, `ViewModels/SettingsViewModel.cs`, `ViewModels/ShellViewModel.cs`, and `Services/PageService.cs`
 - [x] 6.3 Build and confirm no other file referenced the old namespace
-- [ ] 6.4 Launch the application and confirm property change notification and all commands still work — theme radio buttons, folder selection, GitHub link, navigation, back button
+- [~] 6.4 Launch the application and confirm property change notification and all commands still work — theme radio buttons, folder selection, GitHub link, navigation, back button — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
 - [x] 6.5 Confirm no XAML binding path was modified
 
 ## 7. Logging pipeline
@@ -75,7 +75,7 @@
 - [x] 7.9 Replace `MainViewModel.Log()` calls with `ILogger<MainViewModel>` calls, preserving the exact message wording captured in 1.2
 - [x] 7.10 Inject `ILogger<T>` into Core's Garmin client and log upload and authentication failures
 - [x] 7.11 Implement `App.OnDispatcherUnhandledException` to log exception type, message, and stack trace
-- [ ] 7.12 Verify the file sink failing does not crash the app, by pointing it at a read-only path once. The guard is in place — preparing the log directory is wrapped, and a failure is reported through Serilog's diagnostic channel then dropped — but confirming it needs the application running, so this belongs with the Windows verification set
+- [~] 7.12 Verify the file sink failing does not crash the app, by pointing it at a read-only path once. The guard is in place — preparing the log directory is wrapped, and a failure is reported through Serilog's diagnostic channel then dropped — but confirming it needs the application running, so this belongs with the Windows verification set — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
 
 ## 8. Settings serialization
 
@@ -88,14 +88,14 @@
 - [x] 8.7 Test: a base64-wrapped settings file produced by version 1.1.0 is restored correctly
 - [x] 8.8 Test: a plain JSON settings file is restored correctly
 - [x] 8.9 Test: non-generic dictionary content is not lost through serialization
-- [ ] 8.10 Manual check: launch with a settings file from the previous version and confirm every setting is still populated
+- [~] 8.10 Manual check: launch with a settings file from the previous version and confirm every setting is still populated — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
 
 ## 9. Diagnostics fixes
 
 - [x] 9.1 Replace both `throw ex;` occurrences in `Core/GARMIN/Client.cs` with `throw;`
 - [x] 9.2 Search the solution for any other stack-trace-resetting rethrow
 - [x] 9.3 Rewrite `ApplicationInfoService.GetVersion()` to read `AssemblyInformationalVersionAttribute` instead of `Assembly.Location` and `FileVersionInfo`
-- [ ] 9.4 Confirm the settings page still displays a non-empty version
+- [x] 9.4 Confirm the settings page still displays a non-empty version — now shown on the About page (verified on macOS with the 2.0.0 release)
 
 ## 10. Documentation
 
@@ -107,12 +107,12 @@
 
 - [x] 11.1 `dotnet build` succeeds for the whole solution
 - [x] 11.2 `dotnet test` passes
-- [ ] 11.3 Smoke: settings load from an existing installation
-- [ ] 11.4 Smoke: folder selection dialog opens and persists the chosen path
-- [ ] 11.5 Smoke: all three themes apply
-- [ ] 11.6 Smoke: drop a real `.fit` file into the watched folder and confirm detection, notification, and upload attempt
-- [ ] 11.7 Smoke: confirm the file is deleted when keep-uploaded-file is off, and retained when on
-- [ ] 11.8 Smoke: compare emitted log messages against the 1.2 baseline — same messages, same order
-- [ ] 11.9 Confirm a log file exists under local application data and none in the working directory
-- [ ] 11.10 Confirm an error logged from Core appears in the in-app log viewer
+- [~] 11.3 Smoke: settings load from an existing installation — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [~] 11.4 Smoke: folder selection dialog opens and persists the chosen path — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [~] 11.5 Smoke: all three themes apply — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [x] 11.6 Smoke: drop a real `.fit` file into the watched folder and confirm detection, notification, and upload attempt (verified on macOS with the 2.0.0 release)
+- [~] 11.7 Smoke: confirm the file is deleted when keep-uploaded-file is off, and retained when on — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [~] 11.8 Smoke: compare emitted log messages against the 1.2 baseline — same messages, same order — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
+- [x] 11.9 Confirm a log file exists under local application data and none in the working directory (verified on macOS with the 2.0.0 release)
+- [~] 11.10 Confirm an error logged from Core appears in the in-app log viewer — deferred after 2.0.0, not verified (Windows, 1.x baseline or long-term observation)
 - [x] 11.11 Review the nullable warning count; Core must be clean, desktop warnings are recorded as follow-up work — Core is at zero, the desktop project carries 208, recorded in `nullable-debt.md` and burned down as its files are rewritten by later changes
