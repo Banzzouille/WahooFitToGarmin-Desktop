@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>WahooFitToGarmin_Desktop.Core</RootNamespace>
   </PropertyGroup>
 
@@ -15,10 +15,6 @@
     <PackageReference Include="Flurl.Http" />
     <PackageReference Include="Garmin.FIT.Sdk" />
     <PackageReference Include="OAuth.DotNetCore" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
-    <!-- Abstractions only: the core library defines a hosted service but
-         does not host anything. -->
-    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
   </ItemGroup>
 
   <ItemGroup>

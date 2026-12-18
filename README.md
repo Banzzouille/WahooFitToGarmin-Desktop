@@ -14,7 +14,7 @@ I didn't want to continue to synchronize manually each time i do an activity bet
 
 - I use auto export functionality to DropBox directly from Wahoo compagnon app
 - Install the Dropbox client on your computer
-- Install the .NET 10 Desktop Runtime from here [.NET Desktop Runtime 10](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+- Install the .NET 11 Desktop Runtime from here [.NET Desktop Runtime 11](https://dotnet.microsoft.com/en-us/download/dotnet/11.0)
 - Download and Unzip the app on your computer
 
 # Step by step Guide

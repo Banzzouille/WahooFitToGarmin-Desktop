@@ -2,11 +2,11 @@
 
 ### Requirement: Supported .NET runtime
 
-The application SHALL target .NET 10 and SHALL NOT depend on any out-of-support .NET runtime. The user-facing prerequisite documented in the README SHALL state the .NET 10 Desktop Runtime.
+The application SHALL target .NET 11 and SHALL NOT depend on any out-of-support .NET runtime. The user-facing prerequisite documented in the README SHALL state the .NET 11 Desktop Runtime.
 
-#### Scenario: Solution builds on the .NET 10 SDK
+#### Scenario: Solution builds on the .NET 11 SDK
 
-- **WHEN** `dotnet build` is run against the solution with only the .NET 10 SDK installed
+- **WHEN** `dotnet build` is run against the solution with only the .NET 11 SDK installed
 - **THEN** every project in the solution compiles without errors
 
 #### Scenario: No project targets an unsupported framework
@@ -17,7 +17,7 @@ The application SHALL target .NET 10 and SHALL NOT depend on any out-of-support 
 #### Scenario: Documented prerequisite matches the target
 
 - **WHEN** the README installation section is read
-- **THEN** it instructs the user to install the .NET 10 Desktop Runtime and does not reference .NET Core 3.1
+- **THEN** it instructs the user to install the .NET 11 Desktop Runtime and does not reference .NET Core 3.1
 
 ### Requirement: Platform-neutral core library
 
@@ -26,7 +26,7 @@ The core library SHALL target a platform-neutral framework and SHALL NOT referen
 #### Scenario: Core compiles without a Windows target framework
 
 - **WHEN** the core library is built
-- **THEN** its target framework is `net10.0` with no OS-specific platform suffix
+- **THEN** its target framework is `net11.0` with no OS-specific platform suffix
 
 #### Scenario: Core carries no Windows-only dependency
 
@@ -35,7 +35,7 @@ The core library SHALL target a platform-neutral framework and SHALL NOT referen
 
 #### Scenario: Core is consumable from a non-Windows project
 
-- **WHEN** a `net10.0` test project without a Windows platform suffix references the core library
+- **WHEN** a `net11.0` test project without a Windows platform suffix references the core library
 - **THEN** the referencing project compiles and its tests execute
 
 ### Requirement: Desktop project targets the Windows platform explicitly
@@ -159,7 +159,7 @@ The solution SHALL contain an automated test project that targets a platform-neu
 #### Scenario: Test project is platform-neutral
 
 - **WHEN** the test project file is inspected
-- **THEN** its target framework is `net10.0` with no OS-specific platform suffix, and it does not reference the desktop application project
+- **THEN** its target framework is `net11.0` with no OS-specific platform suffix, and it does not reference the desktop application project
 
 ### Requirement: No change to observable application behaviour
 

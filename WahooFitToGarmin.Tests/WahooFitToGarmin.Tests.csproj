@@ -4,7 +4,7 @@
     <!-- Platform-neutral on purpose: these tests must run on the macOS leg of
          CI as well as the Windows one, so this project references the core
          library only and never the desktop project. -->
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <RootNamespace>WahooFitToGarmin.Tests</RootNamespace>
     <IsPackable>false</IsPackable>

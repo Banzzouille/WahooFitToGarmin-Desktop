@@ -2,7 +2,7 @@
 
 ## What you need
 
-[.NET 10 SDK](https://dotnet.microsoft.com/download). Nothing else — the
+[.NET 11 SDK](https://dotnet.microsoft.com/download). Nothing else — the
 solution restores everything it needs from nuget.org, and `nuget.config` pins it
 there so your machine's own package sources do not change the result.
 
@@ -21,7 +21,7 @@ dotnet build   WahooFitToGarmin-Desktop.slnx --configuration Release --no-restor
 dotnet test    WahooFitToGarmin-Desktop.slnx --configuration Release --no-build
 ```
 
-The solution is a `.slnx` file, which needs the .NET 10 SDK. Older SDKs do not
+The solution is a `.slnx` file, which needs the .NET 11 SDK. Older SDKs do not
 read it.
 
 ## Running it

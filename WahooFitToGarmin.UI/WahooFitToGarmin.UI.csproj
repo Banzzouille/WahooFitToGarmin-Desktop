@@ -3,7 +3,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <!-- No operating system suffix: this is the point of the port. -->
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>WahooFitToGarmin.UI</RootNamespace>
     <AssemblyName>WahooFitToGarmin</AssemblyName>
     <Version>2.0.0</Version>
