@@ -348,3 +348,17 @@ MigrationBackup/
 
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
+
+# Local tooling
+.opencode/
+.cartog/
+.cartog.toml
+
+# Rider
+.idea/
+
+# Build output
+artifacts/
+
+# macOS
+.DS_Store

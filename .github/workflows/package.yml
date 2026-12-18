@@ -1,0 +1,175 @@
+# Produces the downloadable archives, one per operating system.
+#
+# Runs on every push to main, and manually from the Actions tab. On main, it
+# builds only when the <Version> in the UI csproj has no release yet, then
+# creates a draft release with the archives and that version's CHANGELOG
+# section: bumping the version and merging is how a release is made. Publishing
+# the draft stays a manual click. A manual run only uploads artefacts.
+#
+# Three archives: Windows x64, macOS Apple Silicon, macOS Intel. All are
+# self-contained, so no machine needs .NET installed, which is why they are
+# large.
+name: Package
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: New version?
+    runs-on: ubuntu-latest
+    permissions:
+      # Draft releases are only visible to a token that can write.
+      contents: write
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      release: ${{ steps.check.outputs.release }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compare the csproj version with the releases
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's|.*<Version>\(.*\)</Version>.*|\1|p' WahooFitToGarmin.UI/WahooFitToGarmin.UI.csproj)
+          if [ -z "$version" ]; then echo "no <Version> found in the UI csproj" >&2; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && ! gh release view "$version" > /dev/null 2>&1; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  windows:
+    name: Windows x64
+    needs: check
+    if: github.event_name == 'workflow_dispatch' || needs.check.outputs.release == 'true'
+    runs-on: windows-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Read the version
+        id: version
+        shell: pwsh
+        run: |
+          # The csproj is the single source of truth for the version. Reading it
+          # here means the archive name cannot disagree with the binary inside.
+          $xml = [xml](Get-Content WahooFitToGarmin.UI/WahooFitToGarmin.UI.csproj)
+          $version = $xml.Project.PropertyGroup.Version | Where-Object { $_ }
+          if (-not $version) { throw "no <Version> found in the UI csproj" }
+          "value=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Publish
+        run: >
+          dotnet publish WahooFitToGarmin.UI/WahooFitToGarmin.UI.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          -p:PublishSingleFile=false
+          -p:DebugType=None
+          -p:DebugSymbols=false
+          --output publish/win-x64
+
+      - name: Archive
+        shell: pwsh
+        run: Compress-Archive -Path publish/win-x64/* -DestinationPath "WahooFitToGarmin-${{ steps.version.outputs.value }}-win-x64.zip"
+
+      - name: Upload
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: WahooFitToGarmin-${{ steps.version.outputs.value }}-win-x64
+          path: WahooFitToGarmin-${{ steps.version.outputs.value }}-win-x64.zip
+          if-no-files-found: error
+
+  macos:
+    name: ${{ matrix.name }}
+    needs: check
+    if: github.event_name == 'workflow_dispatch' || needs.check.outputs.release == 'true'
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runtime: osx-arm64
+            name: macOS Apple Silicon
+          - runtime: osx-x64
+            name: macOS Intel
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(sed -n 's|.*<Version>\(.*\)</Version>.*|\1|p' WahooFitToGarmin.UI/WahooFitToGarmin.UI.csproj)
+          if [ -z "$version" ]; then echo "no <Version> found in the UI csproj" >&2; exit 1; fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build the application bundle
+        # Both architectures are built on the same runner. Publishing for an
+        # architecture the runner does not have is a cross-compile, and ad-hoc
+        # signing does not execute the binary, so neither step needs an Intel
+        # machine.
+        run: ./build/macos/make-app-bundle.sh Release ${{ matrix.runtime }}
+
+      - name: Archive
+        # ditto, not zip: it preserves the symbolic links and extended
+        # attributes inside the bundle, and leaves the ad-hoc signature intact.
+        # A plain zip produces a bundle macOS refuses to launch.
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent \
+            "artifacts/macos/${{ matrix.runtime }}/Wahoo Fit To Garmin.app" \
+            "WahooFitToGarmin-${{ steps.version.outputs.value }}-${{ matrix.runtime }}.zip"
+
+      - name: Upload
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: WahooFitToGarmin-${{ steps.version.outputs.value }}-${{ matrix.runtime }}
+          path: WahooFitToGarmin-${{ steps.version.outputs.value }}-${{ matrix.runtime }}.zip
+          if-no-files-found: error
+
+  release:
+    name: Draft release
+    needs: [check, windows, macos]
+    if: needs.check.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          # This version's CHANGELOG section, without its heading.
+          awk -v v="$VERSION" '/^## /{on = index($0, "## " v) == 1; next} on' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "no CHANGELOG section for $VERSION" >&2; exit 1; fi
+          pre=""
+          if grep -qi "^## $VERSION.*beta" CHANGELOG.md; then pre="--prerelease"; fi
+          gh release create "$VERSION" dist/*.zip --draft $pre \
+            --target "$GITHUB_SHA" --title "Version $VERSION" --notes-file notes.md

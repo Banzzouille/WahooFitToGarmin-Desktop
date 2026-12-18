@@ -1,68 +1,145 @@
-# Send Wahoo fit files to Garmin Connect - a windows desktop version
-A windows app to synchronize fit files coming from Wahoo devices to GarminConnect through dropbox
+# Wahoo Fit To Garmin
 
-# The problem i tried to solve
-I have been a Garmin device user for a long time. I swithed to Wahoo bike unit after my 1030 died. But unfortunatly, there is no bridge from Wahoo Companion directly to Garmin Connect. I synchronize everything with Strava but use Garmin Connect to check my km done on each bike and componants.
+A desktop app for Windows and macOS that uploads the activity files your Wahoo
+device exports to Garmin Connect, automatically. It works with any watch, bike
+computer or app that produces `.fit` files, not only Wahoo.
 
-I didn't want to continue to synchronize manually each time i do an activity between these 2 plateforms.
+## Why
 
-## Star History
+I used Garmin devices for a long time, then switched to a Wahoo bike computer
+after my Edge 1030 died. There is no bridge from the Wahoo app to Garmin Connect.
+I sync everything with Strava, but I use Garmin Connect to track the distance
+done on each bike and its components, and I didn't want to copy every activity
+by hand.
 
-[![Star History Chart](https://api.star-history.com/svg?repos=Banzzouille/WahooFitToGarmin,Banzzouille/WahooFitToGarmin-Desktop&type=Date)](https://star-history.com/#Banzzouille/WahooFitToGarmin&Banzzouille/WahooFitToGarmin-Desktop&Date)
+## How it works
 
-# What you need
+The app watches a folder. Every `.fit` file that lands there is uploaded to your
+Garmin Connect account. The Wahoo app can export each ride to Dropbox, and the
+Dropbox client puts it in a folder on your computer, so the whole chain runs on
+its own.
 
-- I use auto export functionality to DropBox directly from Wahoo compagnon app
-- Install the Dropbox client on your computer
-- Install .NET Core 3.1 Desktop Runtime from here [.NET Desktop Runtime 3.1.23](https://dotnet.microsoft.com/en-us/download/dotnet/3.1)
-- Download and Unzip the app on your computer
+Nothing in the app is specific to Wahoo: any `.fit` activity file dropped in the
+folder is uploaded, whatever device recorded it (Coros, Suunto, Polar, Hammerhead,
+Bryton, a phone app…). Only the automatic export to Dropbox described below is
+Wahoo's; with another brand, get its `.fit` files into the folder your own way.
+So far only Wahoo files have been tested. Don't feed it files your Garmin device
+already synced, or they will show up twice.
 
-# Step by step Guide
+Optionally, the app can present each activity as recorded by your own Garmin
+device (see [Device emulation](#device-emulation)).
 
-## 1. On your wahoo compagnon app
-You need to synchronize your Wahoo companion app with your dropbox account. If you don't have a Dropbox account, you can create one here : [https://www.dropbox.com](https://www.dropbox.com)
+## What you need
 
-Then, go to your Wahoo app -> Profile -> Connected Apps -> find dropbox entry in the list -> connect the app to dropbox with your account
+- A Dropbox account and the [Dropbox client](https://www.dropbox.com/downloading)
+  on your computer.
+- Windows (x64) or macOS (Apple Silicon or Intel). No .NET installation is
+  needed: the app ships with its runtime.
+
+## Step by step
+
+### 1. Export from the Wahoo app to Dropbox
+
+In the Wahoo app: Profile → Connected Apps → Dropbox, and sign in with your
+Dropbox account.
 
 ![DropBox-Wahoo-App.jpg](https://i.postimg.cc/mknWL7pb/Drop-Box-Wahoo-App.jpg)
 
-Here, when you finish your next activty, a fit file will be directly send to your dropbox cloud account. You can also synchronize your past activities by clicking on "Send training" in the history tab.
+Each new activity is then sent to Dropbox. To send past activities, use
+"Send training" in the history tab.
 
-## 2. Install Dropbox Client
+### 2. Install the app
 
-You can find an installation link [here](https://www.dropbox.com/downloading)
+Download the zip for your system from the
+[Releases](https://github.com/Banzzouille/WahooFitToGarmin-Desktop/releases) page:
 
-## 3. Install WahooFitToGarmin-Desktop app
+- `WahooFitToGarmin-<version>-win-x64.zip` for Windows
+- `WahooFitToGarmin-<version>-osx-arm64.zip` for Macs with Apple Silicon
+- `WahooFitToGarmin-<version>-osx-x64.zip` for Intel Macs
 
-Simply unzip the file you donwload on Github where you want.   
-Start the application by double click on "WahooFitToGarmin-Desktop.exe"  
+The app is free and not signed with a paid Apple or Microsoft developer
+certificate, so both systems warn you the first time you open it. This is
+expected; here is how to get past it once.
 
-Set your personnal information in the settings tab
-![Settings.jpg](/Pictures/settings.png)
+**Windows**: unzip it anywhere and start `WahooFitToGarmin.exe`. If SmartScreen
+shows "Windows protected your PC", click "More info", then "Run anyway".
 
-Then restart the app to take it in account.
+**macOS**: unzip it and move `Wahoo Fit To Garmin.app` to Applications. Open it
+once: macOS refuses. Go to System Settings → Privacy & Security, scroll down and
+click "Open Anyway", then confirm. If macOS instead says the app "is damaged",
+run this in Terminal, then open it again:
 
+```sh
+xattr -dr com.apple.quarantine "/Applications/Wahoo Fit To Garmin.app"
+```
 
-File will be discovered when new file appears in the DropBox folder you have selected below
-![Example interface.png](/Pictures/Example_interface.png)
+### 3. Set it up
 
+Open the Settings tab:
 
+- **Watched folder**: the folder where Dropbox puts the Wahoo files.
+- **Garmin Connect**: your Garmin email and password.
+- **Device emulation**: optional, see below.
 
+- **Start when I sign in**: optional, starts the app with your session.
 
-## 4. Additionnal actions
+Changes apply immediately, no restart needed. Closing the window keeps the app
+running in the background; use the tray icon to show it again or quit.
 
-To have an autostart app (starting with Windows) you can add a shortcut of the exe file in this folder : C:\Users\%username%\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup  
+When a new file shows up in the folder, the app shows a system notification.
+Click it to bring the window back. On macOS, allow notifications the first time
+you are asked.
 
-Your data will be stored here : C:\Users\%username%\AppData\Local\WahooFitToGarmin_Desktop
+## Device emulation
 
+Garmin Connect computes training load only for activities recorded by a Garmin
+device. With device emulation on, the app rewrites the identity of each activity
+before uploading it, so Garmin Connect treats it as recorded by your own device.
 
-         
+Click "Choose an activity from your device…" and pick an activity your Garmin
+watch or bike computer recorded: a `.fit` file, or the `.zip` you get from
+"Export Original" in Garmin Connect. The app reads the model, serial number and
+firmware version from it.
 
+- Garmin Connect only shows the recording device when it is one registered on
+  your account. A made-up or foreign serial number is not enough.
+- The activity data (time, distance, power, heart rate…) is not changed.
+- What Garmin recomputes on its side is decided by Garmin and may change.
 
+### Changing the device
 
+To present your activities as recorded by another device, for example a bike
+computer instead of a watch, click "Choose an activity from your device…" again
+and pick an activity that device recorded. Untick device emulation to upload
+the files as they are.
 
+The new choice applies to the next uploads only. Activities already uploaded
+keep the device they were sent with. To send one again with the new device:
 
+1. Delete the activity in Garmin Connect.
+2. Quit the app and replace the content of
+   `Configurations/ProcessedActivities.json` (see [Your data](#your-data)) with
+   `[]`. The app remembers every file it has sent and skips it otherwise.
+   This makes it re-send every file still in the watched folder.
+3. Start the app and drop the file into the watched folder again.
 
-All your information will be saved in this folder in CLEAR TEXT.  
-If your don't agree with this, DON'T USE THIS APP !!!!
+## Your data
 
+Data is stored in:
+
+- Windows: `%LOCALAPPDATA%\WahooFitToGarmin_Desktop`
+- macOS: `~/Library/Application Support/WahooFitToGarmin_Desktop`
+
+Settings are in the `Configurations` folder, logs in `Logs`. Log files roll every
+day and once a file reaches 10 MB; the seven most recent are kept.
+
+**Your Garmin password is saved in the settings file in clear text.** If you
+don't accept this, don't use this app.
+
+## Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=Banzzouille/WahooFitToGarmin,Banzzouille/WahooFitToGarmin-Desktop&type=Date)](https://www.star-history.com/?type=date&repos=Banzzouille%2FWahooFitToGarmin%2CBanzzouille%2FWahooFitToGarmin-Desktop)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
