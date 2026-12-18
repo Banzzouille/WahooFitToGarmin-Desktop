@@ -138,7 +138,13 @@ don't accept this, don't use this app.
 
 ## Star History
 
-[![Star History Chart](https://api.star-history.com/svg?repos=Banzzouille/WahooFitToGarmin,Banzzouille/WahooFitToGarmin-Desktop&type=Date)](https://www.star-history.com/?type=date&repos=Banzzouille%2FWahooFitToGarmin%2CBanzzouille%2FWahooFitToGarmin-Desktop)
+<a href="https://www.star-history.com/?repos=Banzzouille%2FWahooFitToGarmin-Desktop&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Banzzouille/WahooFitToGarmin-Desktop&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Banzzouille/WahooFitToGarmin-Desktop&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=Banzzouille/WahooFitToGarmin-Desktop&type=date&legend=top-left" />
+ </picture>
+</a>
 
 ## Contributing
 
