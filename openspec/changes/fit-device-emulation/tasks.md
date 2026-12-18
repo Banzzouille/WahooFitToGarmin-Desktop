@@ -17,7 +17,7 @@
 - [x] 2.7 Verify the round trip against every fixture collected in 1.3
 - [x] 2.8 **STOP AND RE-PLAN if content is lost that cannot be preserved** — the whole approach depends on this test passing before any patching logic is written
 
-## 3. Device catalogue
+## 3. Device catalogue (superseded by design D5b; catalogue removed, see section 11)
 
 - [x] 3.1 Implement the catalogue as data: display name, product identifier, software version, hardware version, device kind
 - [x] 3.2 Reference the software development kit's product enumeration by name; transcribe no numeric literal
@@ -26,6 +26,8 @@
 - [x] 3.5 Test: every catalogue row resolves to a product identifier
 
 ## 4. Identity patching
+
+Serial, creator and file creator tasks (4.1–4.3, 4.6–4.9, 4.14) are superseded by section 11; sensor serials are still preserved.
 
 - [x] 4.1 Set manufacturer and product on the file identification message, leaving the serial number as recorded
 - [x] 4.2 Preserve the file type, the creation timestamp and the serial number on that message
@@ -102,3 +104,15 @@
 - [x] 10.4 Record whether the emulated device name displays correctly from the product identifier alone
 - [~] 10.5 Record the observed outcome of 9.7 as an observation, not as an acceptance criterion, and feed the wording of it into `documentation-overhaul`. Exercise load recorded as observed; recovery time recorded as untested, pending 9.7
 - [x] 10.6 Note for `avalonia-ui-port` that the device selector and explanatory text must be ported. Done directly in the Avalonia interface; the Unit ID field no longer exists
+
+## 11. Device read from the user's own activity (design D5b)
+
+- [x] 11.1 Hand test: Wahoo serial kept shows no recording device in Garmin Connect; the serial of the owner's registered Epix Gen 2 shows it
+- [x] 11.2 Read product, serial number and software version from a Garmin FIT file or Garmin Connect export archive; refuse files not recorded by a Garmin device
+- [x] 11.3 Persist the chosen device in the settings; remove the catalogue
+- [x] 11.4 Write the chosen serial into the file identifier and creator record, and the software version into the creator record
+- [x] 11.5 Remove product names, descriptors and versions left by the original device from every device record
+- [x] 11.6 Add a file creator message when the source has none and the version is known
+- [x] 11.7 Settings page: button to choose an activity, chosen device shown, error when refused; wording says the device must be registered on the account
+- [x] 11.8 Tests: reading (FIT, archive, Wahoo refused, not FIT refused), serials, no Wahoo names left, file creator added
+- [ ] 11.9 Upload a ride through the application with the new flow and confirm the device block in Garmin Connect

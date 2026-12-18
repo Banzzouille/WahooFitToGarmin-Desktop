@@ -32,11 +32,10 @@ namespace WahooFitToGarmin_Desktop.Core.Settings
         public bool EmulateDevice { get; init; }
 
         /// <summary>
-        /// Stable catalogue identifier, never the display name. An identifier a
-        /// later version no longer knows means emulation does not apply, rather
-        /// than an error.
+        /// The user's own device, read from an activity it recorded. Null until
+        /// one has been chosen, in which case emulation does not apply.
         /// </summary>
-        public string? EmulatedDeviceId { get; init; }
+        public DeviceEmulation.EmulatedDevice? EmulatedDevice { get; init; }
 
         /// <summary>
         /// True when the pipeline has everything it needs to run.

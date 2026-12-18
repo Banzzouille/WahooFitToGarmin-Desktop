@@ -122,9 +122,14 @@ rewritten, and everything that identifies an individual sensor is left alone.
 
 **Does the emulated device name display correctly from the product identifier
 alone?**
-Yes. The owner of the reference conversion confirmed the model appears in Garmin
-Connect as the recording device, with nothing in the file naming it but the
-product identifier. No product name string is needed.
+~~Yes.~~ **No — corrected after testing on our own account (design D5b).** The
+owner of the reference conversion reported the model shown as the recording
+device. Our uploads with the Wahoo serial kept (Epix Gen 2, Fenix 7 Pro Solar)
+showed no device block on the Garmin Connect activity page, also after a manual
+web import and after removing the Wahoo model names and adding a file creator.
+The device block appeared only with the serial number of the owner's real Epix
+Gen 2: Garmin Connect names a device only when its serial is registered on the
+account.
 
 **Does emulation produce training load, and recovery time?**
 Exercise load: observed. The owner confirmed it in Garmin Connect for the

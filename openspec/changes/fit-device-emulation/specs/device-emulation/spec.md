@@ -24,46 +24,51 @@ The application SHALL NOT alter uploaded activity files unless the user has expl
 - **WHEN** the user disables emulation
 - **THEN** subsequent uploads carry the file's original device identity
 
-### Requirement: The user selects a device from a supported catalogue
+### Requirement: The device is read from an activity the user's own Garmin device recorded
 
-The application SHALL offer a list of Garmin devices that can be emulated, each identified by a display name the user recognises. The catalogue SHALL be data rather than code branches, so that a device can be added without changing logic.
+The application SHALL let the user choose an activity file recorded by their own Garmin device, either a FIT file or the archive Garmin Connect exports, and SHALL read from it the product, the serial number and, when present, the software version. It SHALL refuse a file not recorded by a Garmin device. It SHALL NOT offer a list of models to pick from.
 
-#### Scenario: The catalogue is offered for selection
+#### Scenario: A Garmin activity sets the device
 
-- **WHEN** the user opens the emulation settings
-- **THEN** the supported devices are listed by name, including Fenix 7 and Edge 1040
+- **WHEN** the user chooses a FIT file recorded by their Garmin watch
+- **THEN** the settings show that watch's model and serial number
 
-#### Scenario: The selected device is persisted
+#### Scenario: A Garmin Connect export is accepted as is
 
-- **WHEN** the user selects a device and restarts the application
-- **THEN** the same device is still selected
+- **WHEN** the user chooses the archive Garmin Connect exports for an activity
+- **THEN** the device is read from the FIT file inside it
 
-#### Scenario: Product identifiers come from the specification, not from transcription
+#### Scenario: A file from another manufacturer is refused
 
-- **WHEN** the catalogue implementation is inspected
-- **THEN** each product identifier references the FIT specification's own product enumeration by name rather than a transcribed numeric literal
+- **WHEN** the user chooses an activity recorded by a Wahoo unit
+- **THEN** the application says the file was not recorded by a Garmin device and keeps the previous choice
 
-### Requirement: Identity beyond manufacturer and product is left alone
+#### Scenario: The chosen device is persisted
 
-The application SHALL change only the manufacturer and the product. Serial numbers SHALL be passed through as the recording device wrote them, and the application SHALL NOT ask the user for a device identifier.
+- **WHEN** the user chooses a device and restarts the application
+- **THEN** the same device is still chosen
 
-#### Scenario: The serial number is the one the recording device wrote
+### Requirement: The recording device's identity is the chosen device's
+
+The application SHALL write the chosen device's serial number into the file identification and the creator device record, and its software version into the creator record. Model names, descriptors and versions left by the original recording device SHALL be removed from every device record.
+
+#### Scenario: The serial number is the chosen device's
 
 - **WHEN** an emulated activity is produced
-- **THEN** every serial number in it is identical to the one in the source file
+- **THEN** the file identification and the creator device record carry the chosen device's serial number
 
-#### Scenario: No device identifier is requested
+#### Scenario: No trace of the original model name remains
 
-- **WHEN** the user enables emulation
-- **THEN** the application asks only which device to present, and nothing else
+- **WHEN** an emulated activity is produced from a Wahoo file
+- **THEN** no device record names the Wahoo unit or its sensors by product name
 
 ### Requirement: An unusable device selection degrades to no emulation
 
-When emulation is enabled but the stored device selection names nothing the application knows, it SHALL upload the file unchanged, SHALL log the condition, and SHALL NOT fail the upload.
+When emulation is enabled but no device has been chosen, the application SHALL upload the file unchanged, SHALL log the condition, and SHALL NOT fail the upload.
 
 #### Scenario: Upload proceeds without emulation
 
-- **WHEN** emulation is enabled and the stored device selection cannot be resolved
+- **WHEN** emulation is enabled and no device has been chosen
 - **THEN** the activity is uploaded with its original content and the upload is not reported as a failure
 
 #### Scenario: The condition is visible
@@ -85,14 +90,14 @@ When emulation applies, the application SHALL present the activity as recorded b
 - **WHEN** an emulated activity is produced
 - **THEN** every device information record in it reports the same manufacturer and product as the file identification
 
-#### Scenario: No creator record is invented
+#### Scenario: The file creator states the chosen device's software
 
-- **WHEN** an emulated activity is produced from a file that had no creator record
-- **THEN** the produced file has none either
+- **WHEN** an emulated activity is produced from a file that had no file creator message and the chosen device's software version is known
+- **THEN** the produced file has one, right after the file identification, with that version
 
 ### Requirement: What identifies a sensor is preserved
 
-The application SHALL preserve everything that identifies an individual sensor: its serial number, its device index, its device type and its source type. Only the manufacturer and product SHALL change.
+The application SHALL preserve everything that identifies an individual sensor: its serial number, its device index, its device type and its source type. Only the manufacturer and product, and the names and versions removed above, SHALL change.
 
 #### Scenario: A sensor keeps its own serial number
 

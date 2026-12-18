@@ -9,8 +9,7 @@ namespace WahooFitToGarmin_Desktop.Core.DeviceEmulation
         bool IsEnabled { get; }
 
         /// <summary>
-        /// The device to present, or null when the stored selection names
-        /// nothing this version knows.
+        /// The device to present, or null when none has been chosen yet.
         /// </summary>
         EmulatedDevice? SelectedDevice { get; }
     }

@@ -24,21 +24,25 @@ public sealed class SettingsViewModel : ViewModelBase
 {
     private readonly ISettingsStore _settings;
     private readonly IFolderPicker _folderPicker;
+    private readonly IFilePicker _filePicker;
     private readonly ThemeService _theme;
     private readonly AppConfig _appConfig;
 
     public SettingsViewModel(
         ISettingsStore settings,
         IFolderPicker folderPicker,
+        IFilePicker filePicker,
         ThemeService theme,
         IOptions<AppConfig> appConfig)
     {
         _settings = settings;
         _folderPicker = folderPicker;
+        _filePicker = filePicker;
         _theme = theme;
         _appConfig = appConfig.Value;
 
         SelectFolderCommand = new AsyncRelayCommand(SelectFolderAsync);
+        ChooseDeviceCommand = new AsyncRelayCommand(ChooseDeviceAsync);
         OpenProjectPageCommand = new RelayCommand(OpenProjectPage);
     }
 
@@ -76,8 +80,6 @@ public sealed class SettingsViewModel : ViewModelBase
         }
     }
 
-    public IReadOnlyList<EmulatedDevice> Devices { get; } = DeviceCatalogue.All;
-
     public bool EmulateDevice
     {
         get => _settings.Current.EmulateDevice;
@@ -93,19 +95,16 @@ public sealed class SettingsViewModel : ViewModelBase
         }
     }
 
-    public EmulatedDevice? SelectedDevice
-    {
-        get => DeviceCatalogue.Find(_settings.Current.EmulatedDeviceId);
-        set
-        {
-            if (value?.Id == _settings.Current.EmulatedDeviceId)
-            {
-                return;
-            }
+    public string EmulatedDevice =>
+        _settings.Current.EmulatedDevice?.DisplayName ?? "No device chosen yet";
 
-            _settings.Update(s => s with { EmulatedDeviceId = value?.Id });
-            OnPropertyChanged();
-        }
+    private string? _deviceError;
+
+    /// <summary>Why the last chosen file was refused, if it was.</summary>
+    public string? DeviceError
+    {
+        get => _deviceError;
+        private set => SetProperty(ref _deviceError, value);
     }
 
     public string? GarminLogin
@@ -152,6 +151,8 @@ public sealed class SettingsViewModel : ViewModelBase
 
     public RelayCommand OpenProjectPageCommand { get; }
 
+    public AsyncRelayCommand ChooseDeviceCommand { get; }
+
     private async Task SelectFolderAsync()
     {
         var chosen = await _folderPicker.PickFolderAsync(_settings.Current.WatchedFolder);
@@ -163,6 +164,27 @@ public sealed class SettingsViewModel : ViewModelBase
 
         _settings.Update(s => s with { WatchedFolder = chosen });
         OnPropertyChanged(nameof(WatchedFolder));
+    }
+
+    private async Task ChooseDeviceAsync()
+    {
+        var chosen = await _filePicker.PickFileAsync("Choose an activity recorded by your Garmin device");
+        if (chosen is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var device = WahooFitToGarmin_Desktop.Core.DeviceEmulation.EmulatedDevice.ReadFrom(chosen);
+            _settings.Update(s => s with { EmulatedDevice = device });
+            DeviceError = null;
+            OnPropertyChanged(nameof(EmulatedDevice));
+        }
+        catch (InvalidOperationException ex)
+        {
+            DeviceError = ex.Message;
+        }
     }
 
     private void OpenProjectPage()

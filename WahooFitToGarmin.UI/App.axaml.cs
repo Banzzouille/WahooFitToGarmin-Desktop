@@ -112,6 +112,7 @@ public partial class App : Application
         // Platform implementations of the core abstractions.
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
         services.AddSingleton<IFolderPicker, AvaloniaFolderPicker>();
+        services.AddSingleton<IFilePicker, AvaloniaFilePicker>();
         services.AddSingleton<INotifier, LoggingNotifier>();
 
         // Logging: one pipeline, two sinks.

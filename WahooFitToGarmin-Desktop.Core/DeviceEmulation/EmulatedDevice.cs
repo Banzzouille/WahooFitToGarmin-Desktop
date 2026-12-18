@@ -1,68 +1,85 @@
+using System.IO.Compression;
+
 using Dynastream.Fit;
+
+using IoFile = System.IO.File;
 
 namespace WahooFitToGarmin_Desktop.Core.DeviceEmulation
 {
-    /// <summary>What kind of device is being emulated.</summary>
-    public enum EmulatedDeviceKind
-    {
-        Watch,
-
-        BikeComputer,
-    }
-
     /// <summary>
-    /// One device the application can present an activity as coming from.
-    /// </summary>
-    /// <param name="Id">Stable key used in stored settings. Never the display
-    /// name, which is free to change.</param>
-    /// <param name="DisplayName">What the user picks from.</param>
-    /// <param name="ProductId">The FIT product identifier.</param>
-    /// <param name="Kind">Watch or bike computer.</param>
-    public sealed record EmulatedDevice(
-        string Id,
-        string DisplayName,
-        ushort ProductId,
-        EmulatedDeviceKind Kind);
-
-    /// <summary>
-    /// The devices that can be emulated.
+    /// The user's own Garmin device, as read from an activity it recorded.
     /// </summary>
     /// <remarks>
-    /// Data, not code branches: adding a device is adding a row.
-    ///
-    /// Product identifiers reference the FIT specification's own product
-    /// enumeration by name and are never transcribed as numeric literals, so a
-    /// mistake is a compilation error rather than the wrong device appearing in
-    /// the service.
-    ///
-    /// Firmware versions are deliberately absent. An earlier design carried
-    /// them, to be written into a file creator message — until the reference
-    /// conversion turned out to have no such message, so none is written and the
-    /// versions had nothing left to feed. Carrying a plausible-looking number
-    /// nothing reads is worse than carrying none.
+    /// Garmin Connect names the recording device only when the serial number
+    /// belongs to a device registered on the account: a model alone, or a model
+    /// with a foreign serial number, shows no device at all. So the identity is
+    /// taken from a file the user's own device wrote rather than from a list.
     /// </remarks>
-    public static class DeviceCatalogue
+    /// <param name="ProductId">The FIT Garmin product identifier.</param>
+    /// <param name="SerialNumber">The device's unit identifier.</param>
+    /// <param name="SoftwareVersion">Firmware version times one hundred, as the
+    /// file creator message stores it, or null when the file did not say.</param>
+    public sealed record EmulatedDevice(ushort ProductId, uint SerialNumber, ushort? SoftwareVersion)
     {
-        public static IReadOnlyList<EmulatedDevice> All { get; } =
-        [
-            new("fenix-7", "Garmin Fenix 7", GarminProduct.Fenix7, EmulatedDeviceKind.Watch),
-            new("fenix-7s", "Garmin Fenix 7S", GarminProduct.Fenix7s, EmulatedDeviceKind.Watch),
-            new("fenix-7x", "Garmin Fenix 7X", GarminProduct.Fenix7x, EmulatedDeviceKind.Watch),
-            new("fenix-7-pro-solar", "Garmin Fenix 7 Pro Solar", GarminProduct.Fenix7ProSolar, EmulatedDeviceKind.Watch),
-            new("fenix-8", "Garmin Fenix 8", GarminProduct.Fenix8, EmulatedDeviceKind.Watch),
-            new("epix-gen2", "Garmin Epix (Gen 2)", GarminProduct.EpixGen2, EmulatedDeviceKind.Watch),
-            new("fr-965", "Garmin Forerunner 965", GarminProduct.Fr965, EmulatedDeviceKind.Watch),
-            new("edge-1040", "Garmin Edge 1040", GarminProduct.Edge1040, EmulatedDeviceKind.BikeComputer),
-            new("edge-1050", "Garmin Edge 1050", GarminProduct.Edge1050, EmulatedDeviceKind.BikeComputer),
-        ];
+        public string DisplayName =>
+            $"{ProductName(ProductId)} (serial {SerialNumber})";
+
+        private static string ProductName(ushort id) =>
+            typeof(GarminProduct).GetFields()
+                .FirstOrDefault(f => f.IsLiteral && f.GetRawConstantValue() is ushort value && value == id)
+                ?.Name
+            ?? $"Garmin product {id}";
 
         /// <summary>
-        /// Resolves a stored identifier, or null when it names nothing — a
-        /// catalogue entry removed in a later version, for instance.
+        /// Reads the device from a FIT activity, or from the zip Garmin Connect
+        /// exports it in.
         /// </summary>
-        public static EmulatedDevice? Find(string? id) =>
-            string.IsNullOrWhiteSpace(id)
-                ? null
-                : All.FirstOrDefault(d => string.Equals(d.Id, id, StringComparison.Ordinal));
+        /// <exception cref="InvalidOperationException">The file is not an
+        /// activity recorded by a Garmin device.</exception>
+        public static EmulatedDevice ReadFrom(string path)
+        {
+            List<Mesg> messages;
+            try
+            {
+                messages = FitCodec.Decode(ReadFitBytes(path));
+            }
+            catch (Exception ex) when (ex is not InvalidOperationException)
+            {
+                throw new InvalidOperationException($"{Path.GetFileName(path)} could not be read as a FIT file", ex);
+            }
+
+            var fileId = messages.FirstOrDefault(m => m.Num == MesgNum.FileId) is { } id ? new FileIdMesg(id) : null;
+            if (fileId?.GetManufacturer() != Manufacturer.Garmin
+                || fileId.GetGarminProduct() is not { } product
+                || fileId.GetSerialNumber() is not { } serial
+                || serial == 0)
+            {
+                throw new InvalidOperationException(
+                    $"{Path.GetFileName(path)} was not recorded by a Garmin device");
+            }
+
+            var creator = messages.FirstOrDefault(m => m.Num == MesgNum.FileCreator) is { } c
+                ? new FileCreatorMesg(c).GetSoftwareVersion()
+                : null;
+
+            return new EmulatedDevice(product, serial, creator);
+        }
+
+        private static byte[] ReadFitBytes(string path)
+        {
+            if (!string.Equals(Path.GetExtension(path), ".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                return IoFile.ReadAllBytes(path);
+            }
+
+            using var zip = ZipFile.OpenRead(path);
+            var entry = zip.Entries.FirstOrDefault(e => e.Name.EndsWith(".fit", StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidOperationException($"{Path.GetFileName(path)} contains no FIT file");
+
+            using var stream = entry.Open();
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+            return buffer.ToArray();
+        }
     }
 }

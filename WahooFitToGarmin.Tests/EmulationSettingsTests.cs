@@ -63,50 +63,39 @@ public sealed class EmulationSettingsTests
         Assert.IsNull(settings.SelectedDevice);
     }
 
+    private static readonly EmulatedDevice Device = new(3943, 1234567890, 1622);
+
     [TestMethod]
-    public void ASelectedDeviceIsPersistedAndResolvedOnRestart()
+    public void AChosenDeviceIsPersistedAndReadBackOnRestart()
     {
         var store = Store();
-        store.Update(s => s with { EmulateDevice = true, EmulatedDeviceId = "edge-1040" });
+        store.Update(s => s with { EmulateDevice = true, EmulatedDevice = Device });
 
         var reopened = new EmulationSettings(Store());
 
         Assert.IsTrue(reopened.IsEnabled);
-        Assert.AreEqual("Garmin Edge 1040", reopened.SelectedDevice!.DisplayName);
+        Assert.AreEqual(Device, reopened.SelectedDevice);
     }
 
     [TestMethod]
-    public void AnUnknownDeviceIdentifierResolvesToNoDeviceRatherThanThrowing()
-    {
-        // A catalogue entry removed by a later version, or a hand-edited file.
-        var store = Store();
-        store.Update(s => s with { EmulateDevice = true, EmulatedDeviceId = "edge-9999" });
-
-        var settings = new EmulationSettings(Store());
-
-        Assert.IsTrue(settings.IsEnabled);
-        Assert.IsNull(settings.SelectedDevice, "an unknown identifier should resolve to nothing");
-    }
-
-    [TestMethod]
-    public void ChangingTheSelectionTakesEffectWithoutARestart()
+    public void ChangingTheDeviceTakesEffectWithoutARestart()
     {
         var store = Store();
         var settings = new EmulationSettings(store);
 
-        store.Update(s => s with { EmulateDevice = true, EmulatedDeviceId = "fenix-7" });
-        Assert.AreEqual("Garmin Fenix 7", settings.SelectedDevice!.DisplayName);
+        store.Update(s => s with { EmulateDevice = true, EmulatedDevice = Device });
+        Assert.AreEqual(Device, settings.SelectedDevice);
 
-        store.Update(s => s with { EmulatedDeviceId = "edge-1050" });
-        Assert.AreEqual("Garmin Edge 1050", settings.SelectedDevice!.DisplayName,
-            "the setting was read once and cached");
+        var other = Device with { SerialNumber = 42 };
+        store.Update(s => s with { EmulatedDevice = other });
+        Assert.AreEqual(other, settings.SelectedDevice, "the setting was read once and cached");
     }
 
     [TestMethod]
-    public void TurningEmulationOffLeavesTheSelectionAlone()
+    public void TurningEmulationOffLeavesTheDeviceAlone()
     {
         var store = Store();
-        store.Update(s => s with { EmulateDevice = true, EmulatedDeviceId = "edge-1040" });
+        store.Update(s => s with { EmulateDevice = true, EmulatedDevice = Device });
         store.Update(s => s with { EmulateDevice = false });
 
         var settings = new EmulationSettings(store);

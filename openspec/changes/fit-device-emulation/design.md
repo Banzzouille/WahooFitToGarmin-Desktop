@@ -9,15 +9,15 @@ Wahoo files also routinely carry things that are not ours to touch: device infor
 ## Goals / Non-Goals
 
 **Goals:**
-- Garmin Connect attributes the activity to the selected device.
+- Garmin Connect attributes the activity to the user's own Garmin device.
 - Everything the transformation does not target survives unchanged.
 - A corrupt result is impossible to upload — it fails loudly instead.
-- Adding a device to the catalogue is adding a row, not writing code.
+- Choosing the device asks for one activity it recorded, nothing to type.
 - The user is told plainly what this does and does not achieve.
 
 **Non-Goals:**
 - Injecting training load, training effect, or recovery values into the file. Garmin ignores them and computes its own.
-- Inventing identity beyond the manufacturer and product. Serial numbers, timestamps, device indexes and sensor records are passed through as recorded.
+- Inventing identity. The recording device's identity is copied from the user's own device (D5b); sensor serials, timestamps, device indexes and sensor types are passed through as recorded.
 - Emulating a device the user does not own. The feature exists so that a user's own activities are attributed to their own device.
 - Rewriting sensor attribution. Paired sensors stay as recorded.
 - Supporting FIT files that are not activities.
@@ -107,6 +107,40 @@ This also removes the one part of the design that was uncomfortable: asking
 someone to type an identifier belonging to hardware they own, into a file
 claiming to be from that hardware.
 
+### D5b — The device is read from the user's own activity, reversing D5, D7 and D8
+
+D5 rested on exercise load alone. Uploads made with it (Epix Gen 2, then
+Fenix 7 Pro Solar, Wahoo serial 2519185680 kept) were accepted and credited, but
+the Garmin Connect activity page showed no recording device at all, where a real
+Epix Gen 2 activity of the same account shows "EPIX Gen2, Logiciel 16.22". A
+manual import through the web site gave the same result, so the upload route is
+not the cause. Two hand-made files settled it:
+
+- Fenix 7 Pro Solar, Wahoo serial, file creator added, Wahoo model names
+  removed: still no device.
+- Epix Gen 2 with the serial of the owner's real Epix: the device block appears.
+
+Garmin Connect names a recording device only when the serial number belongs to a
+watch registered on the account. A Unit ID is therefore needed after all; rather
+than have the user find and type it, the user chooses one activity their own
+device recorded (a FIT file, or the archive Garmin Connect exports), and the
+application reads model, serial number and software version from it. The
+catalogue (D7) and its plausible versions (D8) go away: the model can no longer
+be chosen independently of the serial, and the version is the real one.
+
+What is written: file identifier serial = the chosen device's; creator device
+record serial and software version = the chosen device's; product name,
+descriptor, hardware and software versions removed from every device record (they
+named the Wahoo unit and its sensors); a file creator message with the chosen
+software version added after the file identifier when the source has none
+(reversing that part of D2). Sensor serials, indexes and types stay as recorded
+(D3). The serials now differ between the creator and the sensors, which is what a
+real watch file looks like, so D4's concern no longer applies.
+
+The discomfort D5 avoided is back in a milder form: the file names hardware the
+user owns. That is the point; a device the user does not own cannot be chosen,
+since its serial would not be on their account.
+
 ### D6 — Unknown and developer content is preserved, or the transformation fails
 
 Decoders drop what they do not recognise unless told otherwise. A Wahoo file may carry developer data fields; silently discarding them would be data loss disguised as a feature.
@@ -115,13 +149,13 @@ The implementation preserves unrecognised messages and developer field definitio
 
 Losing data is worse than not applying the feature.
 
-### D7 — The catalogue is data
+### D7 — The catalogue is data (superseded by D5b)
 
 A table of rows: display name, product identifier, plausible software and hardware version, and device kind. Adding the Edge 1060 when it exists is adding a row.
 
 The initial rows are Fenix 7 (3906), Fenix 7S (3905), Fenix 7X (3907), Fenix 7 Pro Solar (4375), Fenix 8 (4536), Forerunner 965 (4315), Edge 1040 (3843), and Edge 1050 (4440). The identifiers come from the software development kit's own product enumeration, referenced by name in code rather than transcribed as literals, so a typo is a compilation error instead of a wrong device in Garmin Connect.
 
-### D8 — Version values are cosmetic and treated as such
+### D8 — Version values are cosmetic and treated as such (superseded by D5b)
 
 The software and hardware versions written into the file creator message have no known effect on Garmin's processing; they exist because a real device writes them. Each catalogue row carries a plausible value, and the design records that these are cosmetic so nobody later invests effort in tracking real firmware releases.
 
@@ -137,8 +171,7 @@ A file that is a FIT file but not an activity — a course, a settings export, a
 
 ### D11 — Inconsistent settings degrade to disabled
 
-If the feature is switched on but the stored device identifier names nothing in
-the catalogue — an entry removed by a later version, for instance — the
+If the feature is switched on but no device has been chosen yet, the
 transformation is skipped, the condition is logged, and the upload proceeds with
 the original bytes. The user's activities keep reaching the service; only the
 attribution is missing.
@@ -159,13 +192,13 @@ It takes bytes and returns bytes. It opens no file, writes no temporary file, an
 **Garmin stops honouring device identity, or tightens validation** → The feature degrades to cosmetic: activities still upload, they simply stop being credited the way the user hoped. Nothing breaks. This is why the interface states what depends on Garmin's processing.
 
 **The feature presents a ride as recorded by hardware the user does not own** →
-Nothing here fabricates an identity: the serial number in the file stays the one
-the recording device wrote. What changes is the manufacturer and product, which
-is the point of the feature. The documentation says plainly what is rewritten.
+The identity is copied from an activity the user's own device recorded (D5b), and
+Garmin Connect only names devices registered on the account. The documentation
+says plainly what is rewritten.
 
 **Expectations exceed what the feature delivers** → Exercise load is confirmed to
-appear: the owner of the reference conversion saw it in Garmin Connect, with the
-emulated model shown as the recording device. Recovery time did not appear, but
+appear: the owner of the reference conversion saw it in Garmin Connect. The
+recording device is shown only with the serial of a registered watch (D5b). Recovery time did not appear, but
 that file was three years old, and recovery time is a forward-looking figure the
 watch computes from recent training — an old activity could not produce one
 whatever the file said. So the honest position is that load is demonstrated,

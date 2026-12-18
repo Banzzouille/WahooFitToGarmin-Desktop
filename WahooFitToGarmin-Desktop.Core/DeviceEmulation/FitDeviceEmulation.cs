@@ -9,20 +9,20 @@ using IoFile = System.IO.File;
 namespace WahooFitToGarmin_Desktop.Core.DeviceEmulation
 {
     /// <summary>
-    /// Presents an activity as recorded by a chosen Garmin device.
+    /// Presents an activity as recorded by the user's own Garmin device.
     /// </summary>
     /// <remarks>
-    /// Only the manufacturer and the product change, in the file identification
-    /// message and in every device information record. Everything else is passed
-    /// through: serial numbers, timestamps, device indexes, device types, source
-    /// types, records, laps, sessions, and the messages the decoder does not
-    /// recognise — of which a real export carries hundreds.
+    /// The file identification message and every device information record
+    /// name the device; the creator record also carries its serial number and
+    /// firmware version, and a file creator record is added when the source has
+    /// none. Wahoo's model names and the sensors' firmware versions are removed,
+    /// as a Garmin device would not have written them. Everything else is passed
+    /// through: timestamps, device indexes and types, sensor serial numbers,
+    /// records, laps, sessions, and the messages the decoder does not recognise.
     ///
-    /// That shape is not invented. It reproduces a conversion of a real ride that
-    /// the service accepted and credited with an exercise load. Two earlier
-    /// design decisions said otherwise, and the file disproved them: it kept the
-    /// recording unit's own serial number, and it rewrote every device record
-    /// rather than only the head unit's.
+    /// That shape was tested by hand against Garmin Connect: the same ride with
+    /// the Wahoo serial number showed no recording device, with the serial
+    /// number of a watch registered on the account it showed that watch.
     /// </remarks>
     public sealed class FitDeviceEmulation : IActivityTransformation
     {
@@ -46,10 +46,10 @@ namespace WahooFitToGarmin_Desktop.Core.DeviceEmulation
 
             if (device is null)
             {
-                // A stored selection naming a device this version no longer has.
-                // Uploading unchanged is better than failing the activity.
+                // Switched on before a device was chosen. Uploading unchanged is
+                // better than failing the activity.
                 _logger.LogWarning(
-                    "Device emulation is enabled but the selected device is unknown; {FileName} is uploaded unchanged",
+                    "Device emulation is enabled but no device has been chosen; {FileName} is uploaded unchanged",
                     fileName);
 
                 return content;
@@ -90,9 +90,18 @@ namespace WahooFitToGarmin_Desktop.Core.DeviceEmulation
                 }
             }
 
+            var added = 0;
+            if (device.SoftwareVersion is { } version && !messages.Any(m => m.Num == MesgNum.FileCreator))
+            {
+                var creator = new FileCreatorMesg();
+                creator.SetSoftwareVersion(version);
+                messages.Insert(messages.FindIndex(m => m.Num == MesgNum.FileId) + 1, creator);
+                added++;
+            }
+
             var produced = FitCodec.Encode(messages);
 
-            Verify(content, produced, device, fileName);
+            Verify(content, produced, device, added, fileName);
 
             _logger.LogInformation(
                 "{FileName} presented as {Device}, {Count} identity records rewritten",
@@ -111,18 +120,21 @@ namespace WahooFitToGarmin_Desktop.Core.DeviceEmulation
         }
 
         /// <remarks>
-        /// The serial number and the creation timestamp are deliberately left
-        /// alone. The timestamp is the activity's identity in the service, and
-        /// the serial number is what the recording device wrote — the reference
-        /// conversion kept it and the file was still credited.
+        /// The creation timestamp is deliberately left alone: it is the
+        /// activity's identity in the service.
         /// </remarks>
         private static void ApplyToFileId(Mesg message, EmulatedDevice device)
         {
+            // Removed before being set again, so it is written with the
+            // device's own field definition rather than the source's.
+            Remove(message, FileIdMesg.FieldDefNum.SerialNumber);
+
             var fileId = new FileIdMesg(message);
 
             fileId.SetManufacturer(Manufacturer.Garmin);
             fileId.SetProduct(device.ProductId);
             fileId.SetGarminProduct(device.ProductId);
+            fileId.SetSerialNumber(device.SerialNumber);
 
             CopyInto(message, fileId);
         }
@@ -134,13 +146,41 @@ namespace WahooFitToGarmin_Desktop.Core.DeviceEmulation
         /// </remarks>
         private static void ApplyToDeviceInfo(Mesg message, EmulatedDevice device)
         {
+            Remove(message, DeviceInfoMesg.FieldDefNum.ProductName);
+            Remove(message, DeviceInfoMesg.FieldDefNum.Descriptor);
+            Remove(message, DeviceInfoMesg.FieldDefNum.HardwareVersion);
+            Remove(message, DeviceInfoMesg.FieldDefNum.SoftwareVersion);
+
+            var isCreator = new DeviceInfoMesg(message).GetDeviceIndex() == DeviceIndex.Creator;
+            if (isCreator)
+            {
+                Remove(message, DeviceInfoMesg.FieldDefNum.SerialNumber);
+            }
+
             var info = new DeviceInfoMesg(message);
 
             info.SetManufacturer(Manufacturer.Garmin);
             info.SetProduct(device.ProductId);
             info.SetGarminProduct(device.ProductId);
 
+            if (isCreator)
+            {
+                info.SetSerialNumber(device.SerialNumber);
+                if (device.SoftwareVersion is { } version)
+                {
+                    info.SetSoftwareVersion(version / 100f);
+                }
+            }
+
             CopyInto(message, info);
+        }
+
+        private static void Remove(Mesg message, byte fieldNumber)
+        {
+            if (message.GetField(fieldNumber) is { } field)
+            {
+                message.RemoveField(field);
+            }
         }
 
         /// <summary>
@@ -163,7 +203,7 @@ namespace WahooFitToGarmin_Desktop.Core.DeviceEmulation
         /// this runs on every transformation rather than only in tests. The files
         /// are small enough that the cost does not matter.
         /// </remarks>
-        private static void Verify(byte[] source, byte[] produced, EmulatedDevice device, string fileName)
+        private static void Verify(byte[] source, byte[] produced, EmulatedDevice device, int added, string fileName)
         {
             List<Mesg> before, after;
 
@@ -177,10 +217,10 @@ namespace WahooFitToGarmin_Desktop.Core.DeviceEmulation
                 throw new InvalidOperationException($"the file produced for {fileName} could not be read back", ex);
             }
 
-            if (before.Count != after.Count)
+            if (before.Count + added != after.Count)
             {
                 throw new InvalidOperationException(
-                    $"the file produced for {fileName} has {after.Count} messages where the source had {before.Count}");
+                    $"the file produced for {fileName} has {after.Count} messages where {before.Count + added} were expected");
             }
 
             var lostUnknown = before.Count(m => m.Name == "unknown") - after.Count(m => m.Name == "unknown");
@@ -191,7 +231,9 @@ namespace WahooFitToGarmin_Desktop.Core.DeviceEmulation
             }
 
             var identity = after.FirstOrDefault(m => m.Num == MesgNum.FileId);
-            if (identity is null || new FileIdMesg(identity).GetProduct() != device.ProductId)
+            if (identity is null
+                || new FileIdMesg(identity).GetProduct() != device.ProductId
+                || new FileIdMesg(identity).GetSerialNumber() != device.SerialNumber)
             {
                 throw new InvalidOperationException(
                     $"the file produced for {fileName} does not report {device.DisplayName}");

@@ -18,6 +18,6 @@ namespace WahooFitToGarmin_Desktop.Core.DeviceEmulation
 
         public bool IsEnabled => _settings.Current.EmulateDevice;
 
-        public EmulatedDevice? SelectedDevice => DeviceCatalogue.Find(_settings.Current.EmulatedDeviceId);
+        public EmulatedDevice? SelectedDevice => _settings.Current.EmulatedDevice;
     }
 }

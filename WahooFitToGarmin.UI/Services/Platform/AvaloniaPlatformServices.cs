@@ -67,6 +67,35 @@ public sealed class AvaloniaFolderPicker : IFolderPicker
 }
 
 /// <summary>
+/// File selection through the platform's own picker.
+/// </summary>
+/// <remarks>
+/// No type filter: FIT files have no macOS uniform type identifier, and the
+/// caller validates what it is given anyway.
+/// </remarks>
+public sealed class AvaloniaFilePicker : IFilePicker
+{
+    public async Task<string?> PickFileAsync(string title)
+    {
+        var storage = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
+            ? TopLevel.GetTopLevel(desktop.MainWindow)?.StorageProvider
+            : null;
+        if (storage is null || !storage.CanOpen)
+        {
+            return null;
+        }
+
+        var chosen = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+        });
+
+        return chosen.Count == 0 ? null : chosen[0].TryGetLocalPath();
+    }
+}
+
+/// <summary>
 /// Reports activity to the user.
 /// </summary>
 /// <remarks>

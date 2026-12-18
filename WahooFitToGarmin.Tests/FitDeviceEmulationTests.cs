@@ -38,11 +38,15 @@ public sealed class FitDeviceEmulationTests
 
     private static byte[] Fixture(string name) => IoFile.ReadAllBytes(FixturePath(name));
 
-    private static Mock<IEmulationSettings> Settings(string? deviceId = "edge-1040", bool enabled = true)
+    private static readonly EmulatedDevice Device = new(GarminProduct.EpixGen2, 1234567890, 1622);
+
+    private static Mock<IEmulationSettings> Settings(bool enabled = true) => Settings(Device, enabled);
+
+    private static Mock<IEmulationSettings> Settings(EmulatedDevice? device, bool enabled = true)
     {
         var mock = new Mock<IEmulationSettings>(MockBehavior.Strict);
         mock.SetupGet(x => x.IsEnabled).Returns(enabled);
-        mock.SetupGet(x => x.SelectedDevice).Returns(DeviceCatalogue.Find(deviceId));
+        mock.SetupGet(x => x.SelectedDevice).Returns(device);
         return mock;
     }
 
@@ -98,18 +102,19 @@ public sealed class FitDeviceEmulationTests
     [TestMethod]
     public void TheProducedFileReportsTheSelectedDevice()
     {
-        var produced = Create(Settings("edge-1040")).Apply(Fixture(WahooExport), WahooExport);
+        var produced = Create(Settings()).Apply(Fixture(WahooExport), WahooExport);
 
         var fileId = new FileIdMesg(FitCodec.Decode(produced).First(m => m.Num == MesgNum.FileId));
 
         Assert.AreEqual(Manufacturer.Garmin, fileId.GetManufacturer());
-        Assert.AreEqual(GarminProduct.Edge1040, fileId.GetProduct());
+        Assert.AreEqual(GarminProduct.EpixGen2, fileId.GetProduct());
+        Assert.AreEqual(Device.SerialNumber, fileId.GetSerialNumber());
     }
 
     [TestMethod]
     public void EveryDeviceRecordReportsTheSelectedDevice()
     {
-        var produced = Create(Settings("edge-1040")).Apply(Fixture(WahooExport), WahooExport);
+        var produced = Create(Settings()).Apply(Fixture(WahooExport), WahooExport);
 
         var records = FitCodec.Decode(produced)
             .Where(m => m.Num == MesgNum.DeviceInfo)
@@ -123,24 +128,47 @@ public sealed class FitDeviceEmulationTests
     }
 
     [TestMethod]
-    public void SerialNumbersAreTheOnesTheRecordingDeviceWrote()
+    public void TheCreatorCarriesTheDevicesSerialAndSensorsKeepTheirs()
     {
         var source = Fixture(WahooExport);
-        var produced = Create(Settings("edge-1040")).Apply(source, WahooExport);
+        var produced = Create(Settings()).Apply(source, WahooExport);
 
-        static List<uint?> Serials(byte[] content) => FitCodec.Decode(content)
+        static List<(byte? Index, uint? Serial)> Serials(byte[] content) => FitCodec.Decode(content)
             .Where(m => m.Num == MesgNum.DeviceInfo)
-            .Select(m => new DeviceInfoMesg(m).GetSerialNumber())
+            .Select(m => new DeviceInfoMesg(m))
+            .Select(d => (d.GetDeviceIndex(), d.GetSerialNumber()))
             .ToList();
 
-        CollectionAssert.AreEqual(Serials(source), Serials(produced), "a serial number was rewritten");
+        var expected = Serials(source)
+            .Select(s => s.Index == DeviceIndex.Creator ? (s.Index, (uint?)Device.SerialNumber) : s)
+            .ToList();
+
+        CollectionAssert.AreEqual(expected, Serials(produced));
+    }
+
+    [TestMethod]
+    public void NoWahooModelNameRemains()
+    {
+        var produced = Create(Settings()).Apply(Fixture(WahooExport), WahooExport);
+
+        var names = FitCodec.Decode(produced)
+            .Where(m => m.Num == MesgNum.DeviceInfo)
+            .Select(m => new DeviceInfoMesg(m))
+            .Where(d => Named(d.GetProductNameAsString()) || Named(d.GetDescriptorAsString()))
+            .ToList();
+
+        // The encoder pads a reused definition with invalid values, which for a
+        // string is all zero bytes: absent, as far as a reader is concerned.
+        static bool Named(string? value) => !string.IsNullOrEmpty(value?.Trim('\0'));
+
+        Assert.AreEqual(0, names.Count, "a device record still names the Wahoo hardware");
     }
 
     [TestMethod]
     public void SensorsKeepWhatIdentifiesThem()
     {
         var source = Fixture(WahooExport);
-        var produced = Create(Settings("edge-1040")).Apply(source, WahooExport);
+        var produced = Create(Settings()).Apply(source, WahooExport);
 
         static List<(byte? Index, byte? Type, byte? Source)> Sensors(byte[] content) =>
             FitCodec.Decode(content)
@@ -157,7 +185,7 @@ public sealed class FitDeviceEmulationTests
     public void TheActivityTimestampIsUntouched()
     {
         var source = Fixture(WahooExport);
-        var produced = Create(Settings("edge-1040")).Apply(source, WahooExport);
+        var produced = Create(Settings()).Apply(source, WahooExport);
 
         static SysDateTime? Created(byte[] content) =>
             new FileIdMesg(FitCodec.Decode(content).First(m => m.Num == MesgNum.FileId))
@@ -167,15 +195,22 @@ public sealed class FitDeviceEmulationTests
     }
 
     [TestMethod]
-    public void NoCreatorRecordIsInvented()
+    public void AFileCreatorRecordCarriesTheFirmwareVersion()
     {
-        // The conversion the service credited carried none. Adding one would be
-        // inventing a requirement.
         var source = Fixture(WahooExport);
         Assert.AreEqual(0, FitCodec.Decode(source).Count(m => m.Num == MesgNum.FileCreator),
             "the fixture no longer exercises this path");
 
-        var produced = Create(Settings("edge-1040")).Apply(source, WahooExport);
+        var produced = FitCodec.Decode(Create(Settings()).Apply(source, WahooExport));
+
+        Assert.AreEqual(MesgNum.FileCreator, produced[1].Num, "the file creator should follow the file identification");
+        Assert.AreEqual(Device.SoftwareVersion, new FileCreatorMesg(produced[1]).GetSoftwareVersion());
+    }
+
+    [TestMethod]
+    public void AnUnknownFirmwareVersionAddsNoFileCreator()
+    {
+        var produced = Create(Settings(Device with { SoftwareVersion = null })).Apply(Fixture(WahooExport), WahooExport);
 
         Assert.AreEqual(0, FitCodec.Decode(produced).Count(m => m.Num == MesgNum.FileCreator));
     }
@@ -186,12 +221,12 @@ public sealed class FitDeviceEmulationTests
     public void TheRideItselfSurvivesTheTransformation()
     {
         var source = Fixture(WahooExport);
-        var produced = Create(Settings("edge-1040")).Apply(source, WahooExport);
+        var produced = Create(Settings()).Apply(source, WahooExport);
 
         var before = FitCodec.Decode(source);
         var after = FitCodec.Decode(produced);
 
-        Assert.AreEqual(before.Count, after.Count);
+        Assert.AreEqual(before.Count + 1, after.Count, "only the file creator should be added");
         Assert.AreEqual(
             before.Count(m => m.Num == MesgNum.Record),
             after.Count(m => m.Num == MesgNum.Record),
@@ -208,7 +243,7 @@ public sealed class FitDeviceEmulationTests
         var source = Fixture(WahooExport);
         var copy = source.ToArray();
 
-        Create(Settings("edge-1040")).Apply(source, WahooExport);
+        Create(Settings()).Apply(source, WahooExport);
 
         CollectionAssert.AreEqual(copy, source, "the transformation mutated its input");
     }
@@ -226,11 +261,11 @@ public sealed class FitDeviceEmulationTests
     }
 
     [TestMethod]
-    public void AnUnknownSelectedDeviceReturnsTheOriginalBytes()
+    public void NoChosenDeviceReturnsTheOriginalBytes()
     {
         var source = Fixture(WahooExport);
 
-        var produced = Create(Settings("edge-9999")).Apply(source, WahooExport);
+        var produced = Create(Settings(null)).Apply(source, WahooExport);
 
         Assert.AreSame(source, produced);
     }
@@ -241,20 +276,19 @@ public sealed class FitDeviceEmulationTests
     public void OurOutputMatchesTheShapeOfTheConversionTheServiceAccepted()
     {
         // The reference file was uploaded and credited with an exercise load.
-        // Ours should differ from it only in which device is named.
-        var ours = Create(Settings("edge-1040")).Apply(Fixture(WahooExport), WahooExport);
+        // Ours differs from it in which device is named, its serial number, and
+        // the file creator record.
+        var ours = Create(Settings()).Apply(Fixture(WahooExport), WahooExport);
 
         var reference = FitCodec.Decode(Fixture(ReferenceConversion));
         var produced = FitCodec.Decode(ours);
 
-        Assert.AreEqual(reference.Count, produced.Count, "message count differs from the accepted conversion");
+        Assert.AreEqual(reference.Count + 1, produced.Count, "message count differs from the accepted conversion");
 
         var referenceFileId = new FileIdMesg(reference.First(m => m.Num == MesgNum.FileId));
         var producedFileId = new FileIdMesg(produced.First(m => m.Num == MesgNum.FileId));
 
         Assert.AreEqual(referenceFileId.GetManufacturer(), producedFileId.GetManufacturer());
-        Assert.AreEqual(referenceFileId.GetSerialNumber(), producedFileId.GetSerialNumber(),
-            "the accepted conversion kept the original serial number and so should we");
         Assert.AreEqual(
             referenceFileId.GetTimeCreated()?.GetDateTime(),
             producedFileId.GetTimeCreated()?.GetDateTime());
@@ -319,7 +353,7 @@ public sealed class FitDeviceEmulationTests
 
         try
         {
-            method.Invoke(null, [source, produced, DeviceCatalogue.Find("edge-1040")!, WahooExport]);
+            method.Invoke(null, [source, produced, Device, 0, WahooExport]);
         }
         catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException is not null)
         {
@@ -335,14 +369,14 @@ public sealed class FitDeviceEmulationTests
         var notAFitFile = System.Text.Encoding.UTF8.GetBytes("this is not an activity");
 
         Assert.ThrowsExactly<InvalidOperationException>(
-            () => Create(Settings("edge-1040")).Apply(notAFitFile, "broken.fit"));
+            () => Create(Settings()).Apply(notAFitFile, "broken.fit"));
     }
 
     [TestMethod]
     public void NoPerformanceValueIsAddedOrModified()
     {
         var source = Fixture(WahooExport);
-        var produced = Create(Settings("edge-1040")).Apply(source, WahooExport);
+        var produced = Create(Settings()).Apply(source, WahooExport);
 
         static List<string> SessionFields(byte[] content) => FitCodec.Decode(content)
             .Where(m => m.Num == MesgNum.Session)
@@ -390,7 +424,7 @@ public sealed class FitDeviceEmulationTests
         // a recording device for it makes no sense. It is not an error either.
         var content = BuildNonActivityFile();
 
-        var produced = Create(Settings("edge-1040")).Apply(content, "settings.fit");
+        var produced = Create(Settings()).Apply(content, "settings.fit");
 
         Assert.AreSame(content, produced, "a non-activity file was rewritten");
     }
@@ -400,7 +434,7 @@ public sealed class FitDeviceEmulationTests
     {
         var content = BuildNonActivityFile();
 
-        var produced = Create(Settings("edge-1040")).Apply(content, "settings.fit");
+        var produced = Create(Settings()).Apply(content, "settings.fit");
         var fileId = new FileIdMesg(FitCodec.Decode(produced).First(m => m.Num == MesgNum.FileId));
 
         Assert.AreEqual(Manufacturer.WahooFitness, fileId.GetManufacturer());
@@ -414,44 +448,12 @@ public sealed class FitDeviceEmulationTests
 
         try
         {
-            Create(Settings("edge-1040")).Apply(source, "broken.fit");
+            Create(Settings()).Apply(source, "broken.fit");
         }
         catch (InvalidOperationException)
         {
         }
 
         CollectionAssert.AreEqual(copy, source, "the transformation mutated its input while failing");
-    }
-
-    [TestMethod]
-    public void TheEpixWritesTheProductIdentifierTheSpecificationNames()
-    {
-        // 3943 is the Epix Gen 2, and is deliberately not spelled as a literal
-        // anywhere but here: the catalogue names the specification's constant so
-        // a wrong device is a compilation error, and this asserts the constant
-        // is the one Garmin publishes.
-        var produced = Create(Settings("epix-gen2")).Apply(Fixture(WahooExport), "ride.fit");
-        var fileId = new FileIdMesg(FitCodec.Decode(produced).First(m => m.Num == MesgNum.FileId));
-
-        Assert.AreEqual(Manufacturer.Garmin, fileId.GetManufacturer());
-        Assert.AreEqual((ushort)3943, fileId.GetProduct());
-    }
-
-    [TestMethod]
-    public void EveryCatalogueEntryIsSelectableAndProducesAGarminFile()
-    {
-        // Guards the catalogue as a whole: a row added with a typo'd identifier
-        // or an unreachable one fails here rather than in a user's upload.
-        foreach (var device in DeviceCatalogue.All)
-        {
-            Assert.AreSame(device, DeviceCatalogue.Find(device.Id), $"{device.Id} does not resolve");
-
-            var fileId = new FileIdMesg(FitCodec
-                .Decode(Create(Settings(device.Id)).Apply(Fixture(WahooExport), "ride.fit"))
-                .First(m => m.Num == MesgNum.FileId));
-
-            Assert.AreEqual(Manufacturer.Garmin, fileId.GetManufacturer(), device.Id);
-            Assert.AreEqual(device.ProductId, fileId.GetProduct(), device.DisplayName);
-        }
     }
 }
