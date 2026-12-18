@@ -115,4 +115,4 @@ Serial, creator and file creator tasks (4.1–4.3, 4.6–4.9, 4.14) are supersed
 - [x] 11.6 Add a file creator message when the source has none and the version is known
 - [x] 11.7 Settings page: button to choose an activity, chosen device shown, error when refused; wording says the device must be registered on the account
 - [x] 11.8 Tests: reading (FIT, archive, Wahoo refused, not FIT refused), serials, no Wahoo names left, file creator added
-- [ ] 11.9 Upload a ride through the application with the new flow and confirm the device block in Garmin Connect
+- [x] 11.9 Upload a ride through the application with the new flow and confirm the device block in Garmin Connect (June 2022 ride shown as "Edge 1050, Logiciel 32.20, Données du récapitulatif: Original", 18 Dec 2026)
