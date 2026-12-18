@@ -43,23 +43,23 @@ public sealed class EmulatedDeviceTests
     [TestMethod]
     public void AGarminActivityYieldsItsDevice()
     {
-        var device = EmulatedDevice.ReadFrom(Write("watch.fit", Manufacturer.Garmin, 3411140049));
+        var device = EmulatedDevice.ReadFrom(Write("watch.fit", Manufacturer.Garmin, 1234567890));
 
-        Assert.AreEqual(new EmulatedDevice(GarminProduct.EpixGen2, 3411140049, 1622), device);
+        Assert.AreEqual(new EmulatedDevice(GarminProduct.EpixGen2, 1234567890, 1622), device);
         StringAssert.StartsWith(device.DisplayName, "EpixGen2");
     }
 
     [TestMethod]
     public void AGarminConnectExportZipIsReadDirectly()
     {
-        var fit = Write("123_ACTIVITY.fit", Manufacturer.Garmin, 3411140049);
+        var fit = Write("123_ACTIVITY.fit", Manufacturer.Garmin, 1234567890);
         var zip = Path.Combine(_folder, "123.zip");
         using (var archive = ZipFile.Open(zip, ZipArchiveMode.Create))
         {
             archive.CreateEntryFromFile(fit, "123_ACTIVITY.fit");
         }
 
-        Assert.AreEqual(3411140049u, EmulatedDevice.ReadFrom(zip).SerialNumber);
+        Assert.AreEqual(1234567890u, EmulatedDevice.ReadFrom(zip).SerialNumber);
     }
 
     [TestMethod]
