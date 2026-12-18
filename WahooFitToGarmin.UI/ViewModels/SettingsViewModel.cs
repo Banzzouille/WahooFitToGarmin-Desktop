@@ -25,6 +25,7 @@ public sealed class SettingsViewModel : ViewModelBase
     private readonly ISettingsStore _settings;
     private readonly IFolderPicker _folderPicker;
     private readonly IFilePicker _filePicker;
+    private readonly IAutostart _autostart;
     private readonly ThemeService _theme;
     private readonly AppConfig _appConfig;
 
@@ -32,12 +33,14 @@ public sealed class SettingsViewModel : ViewModelBase
         ISettingsStore settings,
         IFolderPicker folderPicker,
         IFilePicker filePicker,
+        IAutostart autostart,
         ThemeService theme,
         IOptions<AppConfig> appConfig)
     {
         _settings = settings;
         _folderPicker = folderPicker;
         _filePicker = filePicker;
+        _autostart = autostart;
         _theme = theme;
         _appConfig = appConfig.Value;
 
@@ -76,6 +79,32 @@ public sealed class SettingsViewModel : ViewModelBase
             }
 
             _settings.Update(s => s with { KeepUploadedActivityFile = value });
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Read from the system each time, so it shows what will really happen at login.</summary>
+    public bool StartAtLogin
+    {
+        get => _autostart.IsEnabled;
+        set
+        {
+            try
+            {
+                if (value)
+                {
+                    _autostart.Enable();
+                }
+                else
+                {
+                    _autostart.Disable();
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                // Refused: the toggle falls back to the real state below.
+            }
+
             OnPropertyChanged();
         }
     }

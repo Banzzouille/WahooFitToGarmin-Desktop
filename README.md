@@ -67,14 +67,14 @@ Open the Settings tab:
 - **Garmin Connect**: your Garmin email and password.
 - **Device emulation**: optional, see below.
 
+- **Start when I sign in**: optional, starts the app with your session.
+
 Changes apply immediately, no restart needed. Closing the window keeps the app
 running in the background; use the tray icon to show it again or quit.
 
-### 4. Start with your computer (optional)
-
-- **Windows**: put a shortcut to the exe in
-  `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`.
-- **macOS**: System Settings → General → Login Items → add the app.
+When a new file shows up in the folder, the app shows a system notification.
+Click it to bring the window back. On macOS, allow notifications the first time
+you are asked.
 
 ## Device emulation
 

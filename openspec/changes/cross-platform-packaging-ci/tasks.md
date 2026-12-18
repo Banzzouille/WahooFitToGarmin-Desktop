@@ -33,7 +33,7 @@
 - [x] 4.1 Add publish settings to the user interface project: self-contained, single file
 - [x] 4.2 Declare the three runtime identifiers: Windows x64, macOS Apple Silicon, macOS Intel. All three are produced by the packaging workflow
 - [x] 4.3 Confirm trimming and ahead-of-time compilation are disabled
-- [ ] 4.4 Wire the version so it comes from the build rather than from a checked-in literal
+- [~] 4.4 Not done, by decision: the version stays a literal in the UI csproj, set by hand for each release
 - [x] 4.5 Publish each configuration locally and confirm it produces a runnable output
 - [ ] 4.6 Launch the Windows output on a machine with no .NET runtime installed
 
@@ -80,14 +80,14 @@
 
 ## 9. Autostart
 
-- [ ] 9.1 Define the autostart abstraction: query state, enable, disable
-- [ ] 9.2 Implement per-user registration on Windows, requiring no elevation
-- [ ] 9.3 Implement per-user registration on macOS, requiring no elevation
-- [ ] 9.4 Make enabling idempotent, so enabling twice leaves one registration
-- [ ] 9.5 Detect a registration pointing at a path that no longer exists, and repair or remove it
-- [ ] 9.6 Make the settings toggle report the real registration state rather than the last requested value
-- [ ] 9.7 Ensure disabling leaves no file or entry behind
-- [ ] 9.8 Add the toggle to the settings page
+- [x] 9.1 Define the autostart abstraction: query state, enable, disable
+- [x] 9.2 Implement per-user registration on Windows, requiring no elevation
+- [x] 9.3 Implement per-user registration on macOS, requiring no elevation
+- [x] 9.4 Make enabling idempotent, so enabling twice leaves one registration
+- [x] 9.5 Detect a registration pointing at a path that no longer exists, and repair or remove it
+- [x] 9.6 Make the settings toggle report the real registration state rather than the last requested value
+- [x] 9.7 Ensure disabling leaves no file or entry behind
+- [x] 9.8 Add the toggle to the settings page
 - [ ] 9.9 Verify on Windows that the application starts after signing out and in again
 - [ ] 9.10 Verify on macOS that the application starts after logging out and in again
 - [ ] 9.11 Verify that moving the application is reflected in the toggle state

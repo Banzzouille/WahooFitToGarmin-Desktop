@@ -78,6 +78,7 @@ public partial class App : Application
         _host = BuildHost();
 
         _host.Services.GetRequiredService<ThemeService>().Initialise();
+        RepairAutostart(_host.Services);
 
         _window = new ShellWindow { DataContext = _host.Services.GetRequiredService<ShellViewModel>() };
         _window.Closing += OnWindowClosing;
@@ -113,7 +114,21 @@ public partial class App : Application
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
         services.AddSingleton<IFolderPicker, AvaloniaFolderPicker>();
         services.AddSingleton<IFilePicker, AvaloniaFilePicker>();
-        services.AddSingleton<INotifier, LoggingNotifier>();
+        services.AddSingleton<IAutostart>(_ => OperatingSystem.IsWindows()
+            ? new RunKeyAutostart()
+            : LaunchAgentAutostart.ForCurrentUser());
+        services.AddSingleton<INotifier>(sp =>
+        {
+            Action activated = () => Avalonia.Threading.Dispatcher.UIThread.Post(ShowWindow);
+            if (OperatingSystem.IsMacOS())
+            {
+                return new MacOsNotifier(sp.GetRequiredService<ILogger<MacOsNotifier>>(), activated);
+            }
+
+            return OperatingSystem.IsWindows()
+                ? new WindowsTrayNotifier(sp.GetRequiredService<ILogger<WindowsTrayNotifier>>(), activated)
+                : new LoggingNotifier(sp.GetRequiredService<ILogger<LoggingNotifier>>());
+        });
 
         // Logging: one pipeline, two sinks.
         services.AddSingleton<InAppLogStore>();
@@ -216,6 +231,26 @@ public partial class App : Application
             // Running in the background now: menu bar only, out of the Dock and
             // out of the application switcher.
             MacOsDockVisibility.Set(visibleInDock: false);
+        }
+    }
+
+    /// <summary>
+    /// Points an existing login registration at this copy of the application,
+    /// so moving or updating it does not leave the registration stale.
+    /// </summary>
+    private static void RepairAutostart(IServiceProvider services)
+    {
+        var autostart = services.GetRequiredService<IAutostart>();
+        try
+        {
+            if (autostart.IsEnabled)
+            {
+                autostart.Enable();
+            }
+        }
+        catch (Exception ex)
+        {
+            services.GetRequiredService<ILogger<App>>().LogWarning(ex, "The start at login registration could not be updated");
         }
     }
 

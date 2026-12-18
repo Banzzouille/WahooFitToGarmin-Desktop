@@ -17,6 +17,9 @@
                    Opacity="0.7" FontSize="12" />
       </StackPanel>
 
+      <TextBlock Text="Startup" FontSize="18" FontWeight="SemiBold" />
+      <CheckBox Content="Start when I sign in" IsChecked="{Binding StartAtLogin}" />
+
       <TextBlock Text="Watched folder" FontSize="18" FontWeight="SemiBold" />
       <StackPanel Spacing="6">
         <TextBlock Text="Activity files dropped here are uploaded automatically." Opacity="0.7" FontSize="12" />

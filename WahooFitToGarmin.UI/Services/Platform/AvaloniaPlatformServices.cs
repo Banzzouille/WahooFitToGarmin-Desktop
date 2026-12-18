@@ -96,24 +96,12 @@ public sealed class AvaloniaFilePicker : IFilePicker
 }
 
 /// <summary>
-/// Reports activity to the user.
+/// Reports activity to the log only, on platforms without a native notifier.
 /// </summary>
 /// <remarks>
-/// There is no native notification yet. The obvious library for this,
-/// DesktopNotifications, was evaluated and rejected: it ships Windows and
-/// FreeDesktop backends and none for macOS, so it would not work on the platform
-/// this port exists for, and it pulls a transitive dependency carrying a known
-/// high-severity advisory. Introducing a vulnerability for a feature that does
-/// not work on the target is the wrong trade.
-///
-/// So notifications are recorded to the log for now. The specification already
-/// requires delivery failure to be non-fatal, with the tray icon and the in-app
-/// log as the guaranteed channels — which is exactly the state this leaves us
-/// in, rather than a silent gap.
-///
-/// Replacing this means either a library with a real macOS backend, or two small
-/// platform implementations: the user notification framework on macOS and the
-/// toast API on Windows.
+/// Windows and macOS have their own, <see cref="WindowsTrayNotifier"/> and
+/// <see cref="MacOsNotifier"/>. DesktopNotifications was rejected for them: no
+/// macOS backend, and a transitive dependency with a high-severity advisory.
 /// </remarks>
 public sealed class LoggingNotifier : INotifier
 {

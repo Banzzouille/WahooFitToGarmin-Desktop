@@ -19,7 +19,9 @@
 
   <TrayIcon.Icons>
     <TrayIcons>
-      <TrayIcon Icon="/Assets/garmin-wahoo-logo.ico"
+      <!-- The macOS menu bar wants a monochrome template it tints itself. -->
+      <TrayIcon Icon="{OnPlatform Default=/Assets/garmin-wahoo-logo.ico, macOS=/Assets/tray-template.png}"
+                MacOSProperties.IsTemplateIcon="True"
                 ToolTipText="Wahoo Fit To Garmin"
                 Clicked="OnTrayClicked">
         <TrayIcon.Menu>

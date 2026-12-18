@@ -13,7 +13,7 @@
 - [~] 2.2a No longer true, and deliberately so: `garmin-di-oauth2-core` D2 makes `Avalonia.Controls.WebView` the primary sign-in path and it publishes for Avalonia 12. Dropping to 11.3 is now a redesign, not a version bump
 - [~] 2.2b A Debug build succeeds with `Avalonia.Diagnostics` 11.3.22 against Avalonia 12.1.2: NuGet resolves the mismatch upwards with no downgrade or conflict. Whether the inspector actually opens at runtime is still unverified, and is development-only either way
 - [x] 2.3 Add FluentAvalonia
-- [~] 2.4 Not added. `DesktopNotifications` has no macOS backend and pulls `Tmds.DBus` 0.9.1, which carries a high-severity advisory. `LoggingNotifier` stands in, so the application raises no system notification on either platform
+- [~] 2.4 Not added. `DesktopNotifications` has no macOS backend and pulls `Tmds.DBus` 0.9.1, which carries a high-severity advisory. Notifications are native calls instead, see 10.2
 - [x] 2.5 Reference the core library; do not reference the WPF project
 - [x] 2.6 Added to `WahooFitToGarmin-Desktop.slnx`. The solution moved to the `.slnx` format and WPF was removed outright rather than kept alongside
 - [x] 2.7 Verify an empty Avalonia window opens on Windows
@@ -92,7 +92,7 @@
 
 ## 9. Tray and lifecycle
 
-- [ ] 9.1 Produce a monochrome template PNG asset for the macOS menu bar; keep the coloured icon for Windows
+- [x] 9.1 Produce a monochrome template PNG asset for the macOS menu bar; keep the coloured icon for Windows
 - [x] 9.2 Add the `TrayIcon` with the per-platform asset
 - [x] 9.3 Add the tray menu with open and quit entries
 - [x] 9.4 Cancel the main window closing event and hide the window instead
@@ -108,11 +108,11 @@
 
 ## 10. Notifications
 
-- [ ] 10.1 Fix the reverse-DNS bundle identifier and declare it in the macOS bundle metadata
-- [ ] 10.2 Implement `INotifier` over the cross-platform notification package
-- [ ] 10.3 Catch, log, and swallow delivery failures so the pipeline is never interrupted
-- [ ] 10.4 Implement notification activation: show the window if hidden and bring it to the front, without starting a second process
-- [ ] 10.5 Delete `ToastNotificationsService`, its samples file, `IToastNotificationsService`, and rework `ToastNotificationActivationHandler` without WinRT
+- [x] 10.1 Fix the reverse-DNS bundle identifier and declare it in the macOS bundle metadata
+- [x] 10.2 Implement `INotifier` natively, no package: `MacOsNotifier` (user notification framework through the Objective-C runtime, needs the bundle) and `WindowsTrayNotifier` (balloon on Avalonia's tray icon, shown as a toast by Windows 10 and 11); `LoggingNotifier` elsewhere
+- [x] 10.3 Catch, log, and swallow delivery failures so the pipeline is never interrupted
+- [x] 10.4 Implement notification activation: show the window if hidden and bring it to the front, without starting a second process
+- [x] 10.5 Delete `ToastNotificationsService`, its samples file, `IToastNotificationsService`, and rework `ToastNotificationActivationHandler` without WinRT
 - [ ] 10.6 Verify a native notification is raised on Windows naming the detected file
 - [ ] 10.7 Verify a native notification is raised on macOS naming the detected file
 - [ ] 10.8 Test ad-hoc code signing on macOS and record whether notifications are delivered from an unsigned bundle
