@@ -16,6 +16,7 @@ A rewrite: same job, now on Windows and macOS.
 - **Native notifications** when a new file is detected; click to open the app.
 - **Start when I sign in**: a setting, instead of a shortcut to place by hand.
 - **Log files** in the app's data folder, kept for 7 days.
+- **About page**: a short how-to and links.
 
 ### Changed
 
