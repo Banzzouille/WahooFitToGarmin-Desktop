@@ -59,13 +59,13 @@
 
 ## 7. Release workflow
 
-- [x] 7.1 `.github/workflows/package.yml`, run manually rather than triggered by a tag, because releases are made by hand. Verified green, producing three artefacts
+- [x] 7.1 `.github/workflows/package.yml`, triggered by a push to main rather than by a tag: it builds and drafts a release only when the csproj `<Version>` has no release yet (manual runs still just upload artefacts). Verified green on a manual run, producing three artefacts
 - [x] 7.2 Build the Windows artefact on a Windows runner
 - [x] 7.3 Build, bundle, and sign the macOS artefacts on a macOS runner
 - [x] 7.4 Stamp the version into the artefact names, read from the csproj rather than from a tag, since there is no tag trigger
 - [x] 7.5 Name each artefact so its operating system and architecture are unambiguous
 - [ ] 7.6 Generate a checksum file covering every artefact
-- [~] 7.7 Not done on purpose: the release is created by hand, so the workflow uploads artefacts and keeps a read-only token
+- [x] 7.7 Attach the artefacts to a draft release named after the version, notes taken from that version's CHANGELOG section, marked pre-release when its heading says beta. Publishing the draft is a manual click. Only the check and release jobs get a write token
 - [ ] 7.8 Include the macOS first-launch instructions in the release notes
 - [ ] 7.9 Include a note that the download is large because no runtime install is required
 - [x] 7.10 Pin every third-party action used here to a commit identifier

@@ -1,9 +1,10 @@
 # Produces the downloadable archives, one per operating system.
 #
-# Run manually from the Actions tab. It does not create a release and does not
-# need permission to: releases are made by hand, and this workflow only uploads
-# artefacts for you to download and attach yourself. That keeps its token
-# read-only, which is worth more than saving the attachment step.
+# Runs on every push to main, and manually from the Actions tab. On main, it
+# builds only when the <Version> in the UI csproj has no release yet, then
+# creates a draft release with the archives and that version's CHANGELOG
+# section: bumping the version and merging is how a release is made. Publishing
+# the draft stays a manual click. A manual run only uploads artefacts.
 #
 # Three archives: Windows x64, macOS Apple Silicon, macOS Intel. All are
 # self-contained, so no machine needs .NET installed, which is why they are
@@ -11,14 +12,43 @@
 name: Package
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  check:
+    name: New version?
+    runs-on: ubuntu-latest
+    permissions:
+      # Draft releases are only visible to a token that can write.
+      contents: write
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      release: ${{ steps.check.outputs.release }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compare the csproj version with the releases
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's|.*<Version>\(.*\)</Version>.*|\1|p' WahooFitToGarmin.UI/WahooFitToGarmin.UI.csproj)
+          if [ -z "$version" ]; then echo "no <Version> found in the UI csproj" >&2; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && ! gh release view "$version" > /dev/null 2>&1; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
   windows:
     name: Windows x64
+    needs: check
+    if: github.event_name == 'workflow_dispatch' || needs.check.outputs.release == 'true'
     runs-on: windows-latest
     steps:
       - name: Check out
@@ -64,6 +94,8 @@ jobs:
 
   macos:
     name: ${{ matrix.name }}
+    needs: check
+    if: github.event_name == 'workflow_dispatch' || needs.check.outputs.release == 'true'
     runs-on: macos-latest
     strategy:
       fail-fast: false
@@ -111,3 +143,33 @@ jobs:
           name: WahooFitToGarmin-${{ steps.version.outputs.value }}-${{ matrix.runtime }}
           path: WahooFitToGarmin-${{ steps.version.outputs.value }}-${{ matrix.runtime }}.zip
           if-no-files-found: error
+
+  release:
+    name: Draft release
+    needs: [check, windows, macos]
+    if: needs.check.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          # This version's CHANGELOG section, without its heading.
+          awk -v v="$VERSION" '/^## /{on = index($0, "## " v) == 1; next} on' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "no CHANGELOG section for $VERSION" >&2; exit 1; fi
+          pre=""
+          if grep -qi "^## $VERSION.*beta" CHANGELOG.md; then pre="--prerelease"; fi
+          gh release create "$VERSION" dist/*.zip --draft $pre \
+            --target "$GITHUB_SHA" --title "Version $VERSION" --notes-file notes.md
