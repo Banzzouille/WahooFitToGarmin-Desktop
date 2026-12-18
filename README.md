@@ -92,6 +92,23 @@ firmware version from it.
 - The activity data (time, distance, power, heart rate…) is not changed.
 - What Garmin recomputes on its side is decided by Garmin and may change.
 
+### Changing the device
+
+To present your activities as recorded by another device, for example a bike
+computer instead of a watch, click "Choose an activity from your device…" again
+and pick an activity that device recorded. Untick device emulation to upload
+the files as they are.
+
+The new choice applies to the next uploads only. Activities already uploaded
+keep the device they were sent with. To send one again with the new device:
+
+1. Delete the activity in Garmin Connect.
+2. Quit the app and replace the content of
+   `Configurations/ProcessedActivities.json` (see [Your data](#your-data)) with
+   `[]`. The app remembers every file it has sent and skips it otherwise.
+   This makes it re-send every file still in the watched folder.
+3. Start the app and drop the file into the watched folder again.
+
 ## Your data
 
 Data is stored in:
