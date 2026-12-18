@@ -24,8 +24,13 @@
 
       <TextBlock Text="Who is behind it" FontSize="18" FontWeight="SemiBold" />
       <StackPanel Spacing="6" MaxWidth="560">
-        <TextBlock TextWrapping="Wrap"
-                   Text="I'm Florian Barletta, developer and cyclist. Wahoo Fit To Garmin is a free personal project, with no ads." />
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Width="72" Height="72" CornerRadius="36" ClipToBounds="True" VerticalAlignment="Top">
+            <Image Source="/Assets/author.jpg" Stretch="UniformToFill" />
+          </Border>
+          <TextBlock Grid.Column="1" Margin="12,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center"
+                     Text="I'm Florian Barletta, developer and cyclist. Wahoo Fit To Garmin is a free personal project, with no ads." />
+        </Grid>
         <TextBlock TextWrapping="Wrap" Text="Useful to you? You can support it." />
         <WrapPanel>
           <HyperlinkButton Content="Buy me a coffee" NavigateUri="https://buymeacoffee.com/florianbarletta" />
