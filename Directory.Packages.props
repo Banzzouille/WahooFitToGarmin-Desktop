@@ -7,27 +7,27 @@
   <ItemGroup Label="Core">
     <!-- The official FIT SDK. Targets netstandard2.0 and has no dependencies of
          its own, so it is consumable from the platform-neutral core library. -->
-    <PackageVersion Include="Garmin.FIT.Sdk" Version="21.214.0" />
+    <PackageVersion Include="Garmin.FIT.Sdk" Version="21.223.0" />
     <PackageVersion Include="Flurl.Http" Version="4.0.2" />
     <PackageVersion Include="OAuth.DotNetCore" Version="3.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup Label="Desktop">
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup Label="Avalonia">
-    <PackageVersion Include="Avalonia" Version="12.1.2" />
-    <PackageVersion Include="Avalonia.Desktop" Version="12.1.2" />
-    <PackageVersion Include="Avalonia.Diagnostics" Version="11.3.22" />
+    <PackageVersion Include="Avalonia" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Diagnostics" Version="11.3.24" />
     <PackageVersion Include="FluentAvaloniaUI" Version="3.1.0" />
   </ItemGroup>
 
   <ItemGroup Label="Logging">
-    <PackageVersion Include="Serilog" Version="4.4.0" />
+    <PackageVersion Include="Serilog" Version="4.4.2" />
     <PackageVersion Include="Serilog.Extensions.Hosting" Version="10.0.0" />
     <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
   </ItemGroup>
@@ -36,8 +36,8 @@
     <!-- The MSTest meta-package pulls in the framework, the adapter and the
          analyzers. It runs on Microsoft.Testing.Platform, which the .NET 10 SDK
          requires now that `dotnet test` no longer supports VSTest. -->
-    <PackageVersion Include="MSTest" Version="4.4.0" />
-    <PackageVersion Include="Moq" Version="4.20.72" />
+    <PackageVersion Include="MSTest" Version="4.5.3" />
+    <PackageVersion Include="Moq" Version="4.21.0" />
   </ItemGroup>
 
 </Project>
