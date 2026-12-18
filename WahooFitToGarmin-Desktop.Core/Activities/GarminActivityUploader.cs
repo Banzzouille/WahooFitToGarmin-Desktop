@@ -87,8 +87,10 @@ namespace WahooFitToGarmin_Desktop.Core.Activities
             {
                 var message = detail.successes?.FirstOrDefault()?.Messages?.FirstOrDefault()?.Content;
 
-                _logger.LogInformation("Activity uploaded {File}", filePath);
-                _logger.LogInformation("Activity uploaded :{ServiceMessage}", message);
+                // Garmin processes uploads asynchronously, so the message is usually empty here.
+                _logger.LogInformation(
+                    "Activity uploaded {File}, upload id {UploadId}, service message: {ServiceMessage}",
+                    filePath, detail.uploadUuid.uuid, message ?? "none");
 
                 return UploadOutcome.Success(message);
             }
