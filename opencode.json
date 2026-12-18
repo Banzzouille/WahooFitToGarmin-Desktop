@@ -2,7 +2,8 @@
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "servers": {
-      "mslearn": { "type": "remote", "url": "https://learn.microsoft.com/api/mcp", "oauth": false }
+      "mslearn": { "type": "remote", "url": "https://learn.microsoft.com/api/mcp", "oauth": false },
+      "rider": { "type": "remote", "url": "http://127.0.0.1:64482/stream", "oauth": false }
     }
   }
 }
